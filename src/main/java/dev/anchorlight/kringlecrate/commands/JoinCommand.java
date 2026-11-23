@@ -1,7 +1,6 @@
 package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
-import dev.anchorlight.kringlecrate.utils.DateUtils;
 import dev.anchorlight.kringlecrate.utils.ParticipantManager;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.message.MessageService;
@@ -47,14 +46,14 @@ public class JoinCommand implements SubCommand {
 
         boolean override = player.hasPermission("kringlecrate.override");
 
-        if (!override && DateUtils.isRevealDay()) {
+        if (!override && plugin.getSchedule().isRevealDay()) {
             // Roster closes at the reveal date so assignments cover a fixed set of
             // players; a late joiner would otherwise have no recipient and no gifter.
             messages.send(player, "join.reveal-closed");
             return;
         }
 
-        if (!override && DateUtils.isInRedemptionPeriod()) {
+        if (!override && plugin.getSchedule().isInRedemptionPeriod()) {
             messages.send(player, "join.redemption-locked");
             plugin.getLogger().info("[JOIN] Join attempt inside redemption period by " + playerUUID + ".");
             return;

@@ -28,6 +28,7 @@ public class KringleCrate extends JavaPlugin {
 
 
     private MessageService messages;
+    private EventSchedule schedule;
 
     @Override
     public void onEnable() {
@@ -37,10 +38,7 @@ public class KringleCrate extends JavaPlugin {
         participantManager = new ParticipantManager(this);
         wishlistManager = new WishlistManager(this);
         economyService = new EconomyService(this);
-        // FormatterUtils and DateUtils set their own static plugin reference in their
-        // constructors; they are not retained as fields.
-        new FormatterUtils(this);
-        new DateUtils(this);
+        schedule = new EventSchedule(this);
 
         // StoneLib: MiniMessage-backed messages.yml (copied/merged from the jar on first load).
         messages = new MessageService(this, "messages.yml");
@@ -97,6 +95,10 @@ public class KringleCrate extends JavaPlugin {
 
     public MessageService getMessages() {
         return messages;
+    }
+
+    public EventSchedule getSchedule() {
+        return schedule;
     }
 
     public GiftConfigManager getGiftConfigManager() {

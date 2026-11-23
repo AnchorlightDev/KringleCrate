@@ -1,8 +1,6 @@
 package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
-import dev.anchorlight.kringlecrate.utils.DateUtils;
-import dev.anchorlight.kringlecrate.utils.FormatterUtils;
 import dev.anchorlight.kringlecrate.utils.ParticipantManager;
 import dev.anchorlight.kringlecrate.utils.WishlistManager;
 import dev.anchorlight.stonelib.command.SubCommand;
@@ -48,8 +46,8 @@ public class RevealCommand implements SubCommand {
         Player player = (Player) sender;
         MessageService messages = plugin.getMessages();
 
-        if (!DateUtils.isRevealDay() && !player.hasPermission("kringlecrate.override")) {
-            messages.send(player, "reveal.not-reveal-day", FormatterUtils.getFormattedRevealDate());
+        if (!plugin.getSchedule().isRevealDay() && !player.hasPermission("kringlecrate.override")) {
+            messages.send(player, "reveal.not-reveal-day", plugin.getSchedule().formattedRevealDate());
             return;
         }
 

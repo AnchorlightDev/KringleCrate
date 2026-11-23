@@ -1,9 +1,7 @@
 package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
-import dev.anchorlight.kringlecrate.utils.DateUtils;
 import dev.anchorlight.stonelib.economy.EconomyService;
-import dev.anchorlight.kringlecrate.utils.FormatterUtils;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
@@ -51,12 +49,12 @@ public class SubmitCommand implements SubCommand {
         String playerUUID = player.getUniqueId().toString();
         boolean override = player.hasPermission("kringlecrate.override");
 
-        if (!override && DateUtils.isBeforeRevealDate()) {
-            messages.send(player, "submit.before-reveal", FormatterUtils.getFormattedRevealDate());
+        if (!override && plugin.getSchedule().isBeforeRevealDate()) {
+            messages.send(player, "submit.before-reveal", plugin.getSchedule().formattedRevealDate());
             return;
         }
 
-        if (!override && DateUtils.isInRedemptionPeriod()) {
+        if (!override && plugin.getSchedule().isInRedemptionPeriod()) {
             messages.send(player, "submit.redemption-started");
             return;
         }

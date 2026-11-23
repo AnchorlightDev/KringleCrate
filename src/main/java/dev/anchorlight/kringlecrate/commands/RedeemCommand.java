@@ -1,7 +1,6 @@
 package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
-import dev.anchorlight.kringlecrate.utils.DateUtils;
 import dev.anchorlight.stonelib.economy.EconomyService;
 import dev.anchorlight.kringlecrate.utils.GiftManager;
 import dev.anchorlight.stonelib.command.SubCommand;
@@ -53,8 +52,8 @@ public class RedeemCommand implements SubCommand {
 
         plugin.getLogger().info("[REDEEM] Command triggered by player UUID: " + playerUUID);
 
-        if (!DateUtils.isInRedemptionPeriod()) {
-            String redemptionPeriod = DateUtils.getFormattedRedemptionPeriod();
+        if (!plugin.getSchedule().isInRedemptionPeriod()) {
+            String redemptionPeriod = plugin.getSchedule().formattedRedemptionPeriod();
             messages.send(player, "redeem.outside-period", redemptionPeriod);
             plugin.getLogger().info("[REDEEM] Redemption attempt outside period by " + playerUUID + ". Period: " + redemptionPeriod);
             return;
