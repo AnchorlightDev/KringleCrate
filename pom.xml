@@ -118,13 +118,13 @@
       <scope>provided</scope>
     </dependency>
 
-    <!-- Anchorlight's shared plugin foundation: commands, messages, config. Shaded + relocated.
-         We only use the command/message/config modules, so exclude StoneLib's storage drivers
-         (SQLite, HikariCP) to keep the shaded jar small. -->
+    <!-- Anchorlight's shared plugin foundation: commands, messages, config, economy and the
+         ItemCodec. Shaded + relocated. We do not use StoneLib's SQL storage drivers, so exclude
+         them (SQLite, HikariCP) to keep the shaded jar small. -->
     <dependency>
       <groupId>com.github.AnchorlightDev</groupId>
       <artifactId>StoneLib</artifactId>
-      <version>v2.3.2</version>
+      <version>v2.4.0</version>
       <exclusions>
         <exclusion>
           <groupId>org.xerial</groupId>

@@ -2,7 +2,7 @@ package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
 import dev.anchorlight.kringlecrate.utils.DateUtils;
-import dev.anchorlight.kringlecrate.utils.EconomyManager;
+import dev.anchorlight.stonelib.economy.EconomyService;
 import dev.anchorlight.kringlecrate.utils.FormatterUtils;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.message.MessageService;
@@ -118,8 +118,8 @@ public class SubmitCommand implements SubCommand {
 
     private void handleCurrencySubmission(Player player, String assignedPlayer, String[] args) {
         MessageService messages = plugin.getMessages();
-        EconomyManager economyManager = plugin.getEconomyManager();
-        if (economyManager == null || !economyManager.isEconomyAvailable()) {
+        EconomyService economyService = plugin.getEconomyService();
+        if (economyService == null || !economyService.isAvailable()) {
             messages.send(player, "submit.currency-unavailable");
             return;
         }
@@ -149,12 +149,12 @@ public class SubmitCommand implements SubCommand {
             return;
         }
 
-        if (!economyManager.getEconomy().has(player, amount)) {
+        if (!economyService.has(player, amount)) {
             messages.send(player, "submit.currency-insufficient");
             return;
         }
 
-        if (!economyManager.withdraw(player, amount)) {
+        if (!economyService.withdraw(player, amount)) {
             messages.send(player, "submit.currency-withdraw-error");
             return;
         }
@@ -162,7 +162,7 @@ public class SubmitCommand implements SubCommand {
         try {
             plugin.getGiftManager().saveCurrencyGift(assignedPlayer, player.getName(), amount);
         } catch (Exception e) {
-            economyManager.deposit(player, amount); // refund: funds withdrawn but gift did not persist
+            economyService.deposit(player, amount); // refund: funds withdrawn but gift did not persist
             plugin.getLogger().severe("[KringleCrate] Failed to save currency gift for recipient "
                     + assignedPlayer + "; refunded " + amount + " to " + player.getName() + ": " + e.getMessage());
             messages.send(player, "submit.error");

@@ -2,7 +2,7 @@ package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
 import dev.anchorlight.kringlecrate.utils.DateUtils;
-import dev.anchorlight.kringlecrate.utils.EconomyManager;
+import dev.anchorlight.stonelib.economy.EconomyService;
 import dev.anchorlight.kringlecrate.utils.GiftManager;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.message.MessageService;
@@ -85,8 +85,8 @@ public class RedeemCommand implements SubCommand {
                 .sum();
         boolean hasCurrency = totalCurrency > 0;
 
-        EconomyManager economyManager = plugin.getEconomyManager();
-        if (hasCurrency && (economyManager == null || !economyManager.isEconomyAvailable())) {
+        EconomyService economyService = plugin.getEconomyService();
+        if (hasCurrency && (economyService == null || !economyService.isAvailable())) {
             messages.send(player, "redeem.currency-unavailable");
             plugin.getLogger().severe("[REDEEM] Currency gifts pending but no economy is available for player UUID: " + playerUUID);
             return;
@@ -95,7 +95,7 @@ public class RedeemCommand implements SubCommand {
         // Redeem must be all-or-nothing. Deposit currency first: it is the only step that
         // can fail after validation, and at this point nothing has been handed out, so an
         // early return leaves the gift records intact for a clean retry (no duplication).
-        if (hasCurrency && !economyManager.deposit(player, totalCurrency)) {
+        if (hasCurrency && !economyService.deposit(player, totalCurrency)) {
             messages.send(player, "redeem.currency-error");
             plugin.getLogger().severe("[REDEEM] Currency deposit failed for player UUID: " + playerUUID + "; gifts left intact for retry.");
             return;

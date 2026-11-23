@@ -10,6 +10,7 @@ import dev.anchorlight.kringlecrate.commands.WishlistCommand;
 import dev.anchorlight.kringlecrate.utils.*;
 import dev.anchorlight.stonelib.command.CommandRouter;
 import dev.anchorlight.stonelib.command.SubCommand;
+import dev.anchorlight.stonelib.economy.EconomyService;
 import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -23,7 +24,7 @@ public class KringleCrate extends JavaPlugin {
     private static GiftManager giftManager;
     private static ParticipantManager participantManager;
     private static WishlistManager wishlistManager;
-    private static EconomyManager economyManager;
+    private static EconomyService economyService;
 
 
     private MessageService messages;
@@ -35,7 +36,7 @@ public class KringleCrate extends JavaPlugin {
         giftManager = new GiftManager(this);
         participantManager = new ParticipantManager(this);
         wishlistManager = new WishlistManager(this);
-        economyManager = new EconomyManager(this);
+        economyService = new EconomyService(this);
         // FormatterUtils and DateUtils set their own static plugin reference in their
         // constructors; they are not retained as fields.
         new FormatterUtils(this);
@@ -44,7 +45,7 @@ public class KringleCrate extends JavaPlugin {
         // StoneLib: MiniMessage-backed messages.yml (copied/merged from the jar on first load).
         messages = new MessageService(this, "messages.yml");
 
-        if (!economyManager.setupEconomy()) {
+        if (!economyService.setup()) {
             getLogger().warning("[KringleCrate] Vault economy not detected. Currency gifts will be disabled.");
         }
 
@@ -114,7 +115,7 @@ public class KringleCrate extends JavaPlugin {
         return wishlistManager;
     }
 
-    public EconomyManager getEconomyManager() {
-        return economyManager;
+    public EconomyService getEconomyService() {
+        return economyService;
     }
 }

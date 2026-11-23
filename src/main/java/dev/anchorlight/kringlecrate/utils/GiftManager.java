@@ -1,6 +1,7 @@
 package dev.anchorlight.kringlecrate.utils;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
+import dev.anchorlight.stonelib.storage.ItemCodec;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.*;
@@ -15,7 +16,7 @@ public class GiftManager {
     public void saveGiftSubmission(String recipient, String senderName, ItemStack gift) {
         Map<String, Object> giftData = new HashMap<>();
         giftData.put("type", GiftType.ITEM.name());
-        giftData.put("item", gift.clone());
+        giftData.put("item", ItemCodec.encode(gift));
         giftData.put("sender", senderName);
 
         appendGift(UUID.fromString(recipient), giftData);
@@ -77,7 +78,19 @@ public class GiftManager {
             }
 
             Object serializedItem = giftData.get("item");
-            if (serializedItem instanceof ItemStack gift) {
+            ItemStack gift = null;
+            if (serializedItem instanceof String encoded) {
+                try {
+                    gift = ItemCodec.decode(encoded);
+                } catch (IllegalArgumentException e) {
+                    plugin.getLogger().warning("[KringleCrate] Could not decode stored gift item for recipient "
+                            + recipientUUID + ": " + e.getMessage());
+                }
+            } else if (serializedItem instanceof ItemStack legacy) {
+                // Legacy format: item stored as a nested ItemStack before the move to ItemCodec.
+                gift = legacy;
+            }
+            if (gift != null) {
                 giftRecords.add(GiftRecord.item(gift.clone(), sender));
             } else {
                 plugin.getLogger().warning("[KringleCrate] Unexpected item format for recipient UUID: " + recipientUUID);
