@@ -59,7 +59,7 @@ public class JoinCommand implements SubCommand {
             return;
         }
 
-        if (override && plugin.getGiftConfigManager().getConfig().contains("assignments")) {
+        if (override && plugin.getGiftStore().contains("assignments")) {
             // An override join after pairings exist will not retroactively receive an
             // assignment; a /kc reset is needed to regenerate pairings for everyone.
             plugin.getLogger().warning("[JOIN] Override join by " + playerUUID

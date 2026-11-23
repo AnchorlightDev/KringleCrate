@@ -95,9 +95,8 @@ public class RevealCommand implements SubCommand {
         // Single-threaded: generated exactly once and never re-shuffled after the fact.
         participantManager.ensureAssignments();
 
-        String recipientUUID = plugin.getGiftConfigManager()
-                .getConfig()
-                .getString("assignments." + player.getUniqueId());
+        String recipientUUID = plugin.getGiftStore()
+                .getString("assignments." + player.getUniqueId(), null);
 
         if (recipientUUID == null) {
             messages.send(player, "reveal.no-recipient");

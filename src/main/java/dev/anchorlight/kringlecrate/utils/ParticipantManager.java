@@ -1,6 +1,7 @@
 package dev.anchorlight.kringlecrate.utils;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
+import dev.anchorlight.stonelib.yaml.YamlStore;
 
 import java.util.Collections;
 import java.util.List;
@@ -13,27 +14,27 @@ public class ParticipantManager {
         this.plugin = plugin;
     }
 
-    // Method to get the list of participants
-    public List<String> getParticipants() {
-        return plugin.getGiftConfigManager().getConfig().getStringList("participants");
+    private YamlStore store() {
+        return plugin.getGiftStore();
     }
 
-    // Method to add a participant
-    public void addParticipant(UUID playerUUID) {
-        List<String> participants = plugin.getGiftConfigManager().getConfig().getStringList("participants");
+    public List<String> getParticipants() {
+        return store().getStringList("participants");
+    }
 
-        // Convert UUID to String for storage
+    public void addParticipant(UUID playerUUID) {
+        YamlStore store = store();
+        List<String> participants = store.getStringList("participants");
         if (!participants.contains(playerUUID.toString())) {
-            participants.add(playerUUID.toString()); // Add the player's UUID as a string
-            plugin.getGiftConfigManager().getConfig().set("participants", participants);
-            plugin.getGiftConfigManager().saveConfigFile(); // Save the changes
+            participants.add(playerUUID.toString());
+            store.set("participants", participants);
+            store.save();
             plugin.getLogger().info("Player " + playerUUID + " added to the Secret Santa participants list.");
         }
     }
 
-    // Method to get the assigned player for a participant
     public String getAssignedPlayer(String playerUUID) {
-        return plugin.getGiftConfigManager().getConfig().getString("assignments." + playerUUID);
+        return store().getString("assignments." + playerUUID, null);
     }
 
     // Generate assignments once, if they do not already exist. Centralised so that any command
@@ -41,30 +42,30 @@ public class ParticipantManager {
     // being a side effect of /kc reveal alone. Must be called on the main server thread: the
     // check-then-generate is only safe because command execution is single-threaded.
     public void ensureAssignments() {
-        if (!plugin.getGiftConfigManager().getConfig().contains("assignments")) {
+        if (!store().contains("assignments")) {
             assignParticipants();
         }
     }
 
-    // Method to assign participants (for Secret Santa pairing)
     public void assignParticipants() {
-        List<String> participants = plugin.getGiftConfigManager().getConfig().getStringList("participants");
+        YamlStore store = store();
+        List<String> participants = store.getStringList("participants");
 
         if (participants.size() < 2) {
             plugin.getLogger().severe("Not enough participants to assign recipients.");
             return;
         }
 
-        // Shuffle participants and assign them Secret Santa partners
+        // Shuffle participants and assign them Secret Santa partners (a ring, so no self-assignment).
         Collections.shuffle(participants);
 
         for (int i = 0; i < participants.size(); i++) {
             String giver = participants.get(i);
             String recipient = participants.get((i + 1) % participants.size());
-            plugin.getGiftConfigManager().getConfig().set("assignments." + giver, recipient);
+            store.set("assignments." + giver, recipient);
         }
 
-        plugin.getGiftConfigManager().saveConfigFile();
+        store.save();
         plugin.getLogger().info("Recipients successfully assigned!");
     }
 }

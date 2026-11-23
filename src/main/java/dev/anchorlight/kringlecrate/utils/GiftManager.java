@@ -36,20 +36,20 @@ public class GiftManager {
     private void appendGift(UUID recipientUUID, Map<String, Object> giftData) {
         String basePath = "gifts." + recipientUUID;
 
-        List<Map<String, Object>> gifts = (List<Map<String, Object>>) plugin.getGiftConfigManager().getConfig().getList(basePath);
+        List<Map<String, Object>> gifts = (List<Map<String, Object>>) plugin.getGiftStore().raw().getList(basePath);
         if (gifts == null) {
             gifts = new ArrayList<>();
         }
 
         gifts.add(giftData);
 
-        plugin.getGiftConfigManager().getConfig().set(basePath, gifts);
-        plugin.getGiftConfigManager().saveConfigFile();
+        plugin.getGiftStore().set(basePath, gifts);
+        plugin.getGiftStore().save();
     }
 
     public List<GiftRecord> getGiftRecords(UUID recipientUUID) {
         String basePath = "gifts." + recipientUUID;
-        List<Map<String, Object>> giftsData = (List<Map<String, Object>>) plugin.getGiftConfigManager().getConfig().getList(basePath);
+        List<Map<String, Object>> giftsData = (List<Map<String, Object>>) plugin.getGiftStore().raw().getList(basePath);
         List<GiftRecord> giftRecords = new ArrayList<>();
 
         if (giftsData == null) {
@@ -101,8 +101,8 @@ public class GiftManager {
 
     public void clearGifts(UUID recipientUUID) {
         String basePath = "gifts." + recipientUUID;
-        plugin.getGiftConfigManager().getConfig().set(basePath, null);
-        plugin.getGiftConfigManager().saveConfigFile();
+        plugin.getGiftStore().remove(basePath);
+        plugin.getGiftStore().save();
         plugin.getLogger().info("[KringleCrate] [CLEAR] Cleared gifts for recipient: " + recipientUUID);
     }
 

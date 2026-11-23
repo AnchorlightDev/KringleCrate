@@ -4,7 +4,7 @@ import dev.anchorlight.kringlecrate.KringleCrate;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
-import org.bukkit.configuration.file.FileConfiguration;
+import dev.anchorlight.stonelib.yaml.YamlStore;
 
 import java.util.List;
 
@@ -53,12 +53,9 @@ public class ResetCommand implements SubCommand {
             return;
         }
 
-        FileConfiguration config = plugin.getGiftConfigManager().getConfig();
-        config.set("participants", null);
-        config.set("assignments", null);
-        config.set("wishlists", null);
-        config.set("gifts", null);
-        plugin.getGiftConfigManager().saveConfigFile();
+        YamlStore store = plugin.getGiftStore();
+        store.clear();
+        store.save();
 
         messages.send(sender, "reset.success");
         plugin.getLogger().warning("[RESET] All event data cleared by " + sender.getName() + ".");

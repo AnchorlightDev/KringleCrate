@@ -11,6 +11,7 @@ import dev.anchorlight.kringlecrate.utils.*;
 import dev.anchorlight.stonelib.command.CommandRouter;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.economy.EconomyService;
+import dev.anchorlight.stonelib.yaml.YamlStore;
 import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -20,7 +21,7 @@ import java.util.Collection;
 
 public class KringleCrate extends JavaPlugin {
 
-    private GiftConfigManager giftConfigManager;
+    private YamlStore giftStore;
     private static GiftManager giftManager;
     private static ParticipantManager participantManager;
     private static WishlistManager wishlistManager;
@@ -33,7 +34,8 @@ public class KringleCrate extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        giftConfigManager = new GiftConfigManager(this);
+        giftStore = new YamlStore(this, "gifts.yml", 1);
+        giftStore.load();
         giftManager = new GiftManager(this);
         participantManager = new ParticipantManager(this);
         wishlistManager = new WishlistManager(this);
@@ -101,8 +103,8 @@ public class KringleCrate extends JavaPlugin {
         return schedule;
     }
 
-    public GiftConfigManager getGiftConfigManager() {
-        return giftConfigManager;
+    public YamlStore getGiftStore() {
+        return giftStore;
     }
 
     public static GiftManager getGiftManager() {

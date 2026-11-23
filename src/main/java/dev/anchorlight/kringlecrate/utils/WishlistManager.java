@@ -1,6 +1,7 @@
 package dev.anchorlight.kringlecrate.utils;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
+import dev.anchorlight.stonelib.yaml.YamlStore;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,21 +16,27 @@ public class WishlistManager {
         this.plugin = plugin;
     }
 
+    private YamlStore store() {
+        return plugin.getGiftStore();
+    }
+
     public void initializeWishlist(UUID playerUUID) {
+        YamlStore store = store();
         String path = getWishlistPath(playerUUID);
-        if (!plugin.getGiftConfigManager().getConfig().contains(path)) {
-            plugin.getGiftConfigManager().getConfig().set(path, new ArrayList<String>());
-            plugin.getGiftConfigManager().saveConfigFile();
+        if (!store.contains(path)) {
+            store.set(path, new ArrayList<String>());
+            store.save();
         }
     }
 
     public List<String> getWishlist(UUID playerUUID) {
-        List<String> wishlist = plugin.getGiftConfigManager().getConfig().getStringList(getWishlistPath(playerUUID));
+        List<String> wishlist = store().getStringList(getWishlistPath(playerUUID));
         return Collections.unmodifiableList(new ArrayList<>(wishlist));
     }
 
     public boolean addItem(UUID playerUUID, String wish) {
-        List<String> wishlist = new ArrayList<>(plugin.getGiftConfigManager().getConfig().getStringList(getWishlistPath(playerUUID)));
+        YamlStore store = store();
+        List<String> wishlist = new ArrayList<>(store.getStringList(getWishlistPath(playerUUID)));
         String normalizedWish = wish.trim();
         if (normalizedWish.isEmpty()) {
             return false;
@@ -42,13 +49,14 @@ public class WishlistManager {
         }
 
         wishlist.add(normalizedWish);
-        plugin.getGiftConfigManager().getConfig().set(getWishlistPath(playerUUID), wishlist);
-        plugin.getGiftConfigManager().saveConfigFile();
+        store.set(getWishlistPath(playerUUID), wishlist);
+        store.save();
         return true;
     }
 
     public boolean removeItem(UUID playerUUID, String wish) {
-        List<String> wishlist = new ArrayList<>(plugin.getGiftConfigManager().getConfig().getStringList(getWishlistPath(playerUUID)));
+        YamlStore store = store();
+        List<String> wishlist = new ArrayList<>(store.getStringList(getWishlistPath(playerUUID)));
         if (wishlist.isEmpty()) {
             return false;
         }
@@ -56,8 +64,8 @@ public class WishlistManager {
         String normalizedWish = wish.trim();
         boolean removed = wishlist.removeIf(entry -> entry.equalsIgnoreCase(normalizedWish));
         if (removed) {
-            plugin.getGiftConfigManager().getConfig().set(getWishlistPath(playerUUID), wishlist);
-            plugin.getGiftConfigManager().saveConfigFile();
+            store.set(getWishlistPath(playerUUID), wishlist);
+            store.save();
         }
         return removed;
     }
