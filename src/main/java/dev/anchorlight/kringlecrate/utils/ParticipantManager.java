@@ -36,6 +36,16 @@ public class ParticipantManager {
         return plugin.getGiftConfigManager().getConfig().getString("assignments." + playerUUID);
     }
 
+    // Generate assignments once, if they do not already exist. Centralised so that any command
+    // which needs a recipient (reveal, submit) produces the pairing on demand rather than it
+    // being a side effect of /kc reveal alone. Must be called on the main server thread: the
+    // check-then-generate is only safe because command execution is single-threaded.
+    public void ensureAssignments() {
+        if (!plugin.getGiftConfigManager().getConfig().contains("assignments")) {
+            assignParticipants();
+        }
+    }
+
     // Method to assign participants (for Secret Santa pairing)
     public void assignParticipants() {
         List<String> participants = plugin.getGiftConfigManager().getConfig().getStringList("participants");

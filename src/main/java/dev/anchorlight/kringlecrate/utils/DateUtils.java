@@ -1,7 +1,6 @@
 package dev.anchorlight.kringlecrate.utils;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -11,6 +10,14 @@ public class DateUtils {
 
     private static final ZoneId DEFAULT_TIMEZONE = ZoneId.of("Australia/Sydney");
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("d MMMM yyyy HH:mm z"); // Standard format
+
+    // Fail-closed sentinels. On a bad/missing config value every window must stay SHUT rather
+    // than silently opening: a reveal/redemption-start far in the future is never "reached",
+    // and a redemption-end far in the past is always "passed", so the event reads as closed.
+    // Both are ordinary dates (not Instant.MIN/MAX) so the display formatter cannot throw.
+    private static final LocalDateTime FAR_FUTURE = LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+    private static final LocalDateTime FAR_PAST = LocalDateTime.of(1970, 1, 1, 0, 0, 0);
+
     private static KringleCrate plugin;
 
     public DateUtils(KringleCrate plugin) {
@@ -24,8 +31,9 @@ public class DateUtils {
             return LocalDateTime.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
                     .atZone(getEventZoneId());
         } catch (Exception e) {
-            plugin.getLogger().severe("Invalid reveal date format in config.yml: " + dateString);
-            return ZonedDateTime.now(getEventZoneId()); // Return the current time if the config value is invalid
+            plugin.getLogger().severe("Invalid reveal date format in config.yml: " + dateString
+                    + ". Keeping reveal closed until it is fixed.");
+            return FAR_FUTURE.atZone(getEventZoneId()); // fail closed: reveal stays shut
         }
     }
 
@@ -45,8 +53,9 @@ public class DateUtils {
             return LocalDateTime.parse(startDateString, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
                     .atZone(getEventZoneId());
         } catch (Exception e) {
-            plugin.getLogger().severe("Invalid redemption-start format in config.yml: " + startDateString);
-            return ZonedDateTime.ofInstant(Instant.MIN, getEventZoneId()); // Return a minimal value to ensure it won't validate
+            plugin.getLogger().severe("Invalid redemption-start format in config.yml: " + startDateString
+                    + ". Keeping redemption closed until it is fixed.");
+            return FAR_FUTURE.atZone(getEventZoneId()); // fail closed: redemption never opens
         }
     }
 
@@ -56,8 +65,9 @@ public class DateUtils {
             return LocalDateTime.parse(endDateString, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
                     .atZone(getEventZoneId());
         } catch (Exception e) {
-            plugin.getLogger().severe("Invalid redemption-end format in config.yml: " + endDateString);
-            return ZonedDateTime.ofInstant(Instant.MAX, getEventZoneId()); // Return a maximal value to ensure it won't validate
+            plugin.getLogger().severe("Invalid redemption-end format in config.yml: " + endDateString
+                    + ". Keeping redemption closed until it is fixed.");
+            return FAR_PAST.atZone(getEventZoneId()); // fail closed: redemption never opens
         }
     }
 

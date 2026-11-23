@@ -74,76 +74,75 @@ public class RevealCommand implements SubCommand {
         return List.of();
     }
 
+    // Runs on the main server thread. The gifts.yml configuration is shared with every
+    // other command and is not thread-safe, so assignment generation and the config
+    // read/write must not be moved onto an async task. Resolving a recipient's name by
+    // UUID uses the local offline-player cache (recipients have all run /kc join), so it
+    // does not block here.
     private void revealRecipient(Player player) {
         MessageService messages = plugin.getMessages();
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            ParticipantManager participantManager = plugin.getParticipantManager();
+        ParticipantManager participantManager = plugin.getParticipantManager();
 
-            List<String> participants = participantManager.getParticipants();
-            if (!participants.contains(player.getUniqueId().toString())) {
-                Bukkit.getScheduler().runTask(plugin, () -> messages.send(player, "reveal.not-participant"));
-                return;
-            }
+        List<String> participants = participantManager.getParticipants();
+        if (!participants.contains(player.getUniqueId().toString())) {
+            messages.send(player, "reveal.not-participant");
+            return;
+        }
 
-            if (participants.size() <= 1) {
-                Bukkit.getScheduler().runTask(plugin, () -> messages.send(player, "reveal.not-enough-participants"));
-                return;
-            }
+        if (participants.size() <= 1) {
+            messages.send(player, "reveal.not-enough-participants");
+            return;
+        }
 
-            if (!plugin.getGiftConfigManager().getConfig().contains("assignments")) {
-                participantManager.assignParticipants();
-            }
+        // Single-threaded: generated exactly once and never re-shuffled after the fact.
+        participantManager.ensureAssignments();
 
-            String recipientUUID = plugin.getGiftConfigManager()
-                    .getConfig()
-                    .getString("assignments." + player.getUniqueId());
+        String recipientUUID = plugin.getGiftConfigManager()
+                .getConfig()
+                .getString("assignments." + player.getUniqueId());
 
-            if (recipientUUID == null) {
-                Bukkit.getScheduler().runTask(plugin, () -> messages.send(player, "reveal.no-recipient"));
-                return;
-            }
+        if (recipientUUID == null) {
+            messages.send(player, "reveal.no-recipient");
+            return;
+        }
 
-            UUID recipientId = UUID.fromString(recipientUUID);
-            OfflinePlayer recipientPlayer = Bukkit.getOfflinePlayer(recipientId);
-            String recipientName = recipientPlayer.getName() != null ? recipientPlayer.getName() : "Unknown Player";
+        UUID recipientId = UUID.fromString(recipientUUID);
+        OfflinePlayer recipientPlayer = Bukkit.getOfflinePlayer(recipientId);
+        String recipientName = recipientPlayer.getName() != null ? recipientPlayer.getName() : "Unknown Player";
 
-            Bukkit.getScheduler().runTask(plugin, () -> messages.send(player, "reveal.recipient", recipientName));
-        });
+        messages.send(player, "reveal.recipient", recipientName);
     }
 
     private void showRecipientWishlist(Player player) {
         MessageService messages = plugin.getMessages();
         WishlistManager wishlistManager = plugin.getWishlistManager();
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            ParticipantManager participantManager = plugin.getParticipantManager();
-            List<String> participants = participantManager.getParticipants();
-            if (!participants.contains(player.getUniqueId().toString())) {
-                Bukkit.getScheduler().runTask(plugin, () -> messages.send(player, "reveal.not-participant"));
-                return;
-            }
+        ParticipantManager participantManager = plugin.getParticipantManager();
 
-            String recipientUUID = participantManager.getAssignedPlayer(player.getUniqueId().toString());
-            if (recipientUUID == null) {
-                Bukkit.getScheduler().runTask(plugin, () -> messages.send(player, "reveal.wishlist-need-reveal"));
-                return;
-            }
+        List<String> participants = participantManager.getParticipants();
+        if (!participants.contains(player.getUniqueId().toString())) {
+            messages.send(player, "reveal.not-participant");
+            return;
+        }
 
-            UUID recipientId = UUID.fromString(recipientUUID);
-            OfflinePlayer recipientPlayer = Bukkit.getOfflinePlayer(recipientId);
-            List<String> wishlist = wishlistManager.getWishlist(recipientId);
+        String recipientUUID = participantManager.getAssignedPlayer(player.getUniqueId().toString());
+        if (recipientUUID == null) {
+            messages.send(player, "reveal.wishlist-need-reveal");
+            return;
+        }
 
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                String recipientName = recipientPlayer.getName() != null ? recipientPlayer.getName() : "Unknown Player";
-                if (wishlist.isEmpty()) {
-                    messages.send(player, "reveal.wishlist-empty", recipientName);
-                    return;
-                }
+        UUID recipientId = UUID.fromString(recipientUUID);
+        OfflinePlayer recipientPlayer = Bukkit.getOfflinePlayer(recipientId);
+        List<String> wishlist = wishlistManager.getWishlist(recipientId);
 
-                messages.send(player, "reveal.wishlist-header", recipientName);
-                for (String entry : wishlist) {
-                    messages.send(player, "reveal.wishlist-entry", entry);
-                }
-            });
-        });
+        String recipientName = recipientPlayer.getName() != null ? recipientPlayer.getName() : "Unknown Player";
+        if (wishlist.isEmpty()) {
+            messages.send(player, "reveal.wishlist-empty", recipientName);
+            return;
+        }
+
+        messages.send(player, "reveal.wishlist-header", recipientName);
+        for (String entry : wishlist) {
+            messages.send(player, "reveal.wishlist-entry", entry);
+        }
     }
 }

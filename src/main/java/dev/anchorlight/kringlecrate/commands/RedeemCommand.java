@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.text.NumberFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -82,27 +83,44 @@ public class RedeemCommand implements SubCommand {
                 .filter(record -> record.getType() == GiftManager.GiftType.CURRENCY)
                 .mapToDouble(GiftManager.GiftRecord::getCurrencyAmount)
                 .sum();
+        boolean hasCurrency = totalCurrency > 0;
 
         EconomyManager economyManager = plugin.getEconomyManager();
-        if (totalCurrency > 0 && (economyManager == null || !economyManager.isEconomyAvailable())) {
+        if (hasCurrency && (economyManager == null || !economyManager.isEconomyAvailable())) {
             messages.send(player, "redeem.currency-unavailable");
             plugin.getLogger().severe("[REDEEM] Currency gifts pending but no economy is available for player UUID: " + playerUUID);
             return;
         }
 
-        addGiftsToInventory(player, itemGifts);
+        // Redeem must be all-or-nothing. Deposit currency first: it is the only step that
+        // can fail after validation, and at this point nothing has been handed out, so an
+        // early return leaves the gift records intact for a clean retry (no duplication).
+        if (hasCurrency && !economyManager.deposit(player, totalCurrency)) {
+            messages.send(player, "redeem.currency-error");
+            plugin.getLogger().severe("[REDEEM] Currency deposit failed for player UUID: " + playerUUID + "; gifts left intact for retry.");
+            return;
+        }
 
-        if (totalCurrency > 0) {
-            boolean deposited = economyManager.deposit(player, totalCurrency);
-            if (!deposited) {
-                messages.send(player, "redeem.currency-error");
-                return;
+        // Place items. The free-slot check above guarantees room, but any overflow is
+        // dropped at the player's feet rather than discarded, so a gift can never be lost.
+        Map<Integer, ItemStack> overflow = player.getInventory().addItem(itemGifts.toArray(new ItemStack[0]));
+        if (overflow != null && !overflow.isEmpty()) {
+            for (ItemStack dropped : overflow.values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), dropped);
             }
+            plugin.getLogger().warning("[REDEEM] Inventory overflow for player UUID: " + playerUUID
+                    + "; dropped " + overflow.size() + " gift stack(s) at their location.");
+        }
+
+        // Every gift has now been delivered exactly once; clear the records so they cannot
+        // be redeemed again.
+        giftManager.clearGifts(playerUUID);
+
+        if (hasCurrency) {
             NumberFormat formatter = NumberFormat.getCurrencyInstance();
             messages.send(player, "redeem.currency-received", formatter.format(totalCurrency));
         }
 
-        giftManager.clearGifts(playerUUID);
         messages.send(player, "redeem.success");
         plugin.getLogger().info("[REDEEM] Successfully redeemed gifts for player UUID: " + playerUUID);
     }
@@ -113,17 +131,5 @@ public class RedeemCommand implements SubCommand {
             if (item == null) freeSlots++;
         }
         return freeSlots;
-    }
-
-    private void addGiftsToInventory(Player player, List<ItemStack> gifts) {
-        try {
-            for (ItemStack gift : gifts) {
-                player.getInventory().addItem(gift);
-            }
-        } catch (Exception e) {
-            plugin.getLogger().severe("[REDEEM] Error adding gifts to inventory for player UUID: " + player.getUniqueId());
-            plugin.getLogger().severe(e.getMessage());
-            plugin.getMessages().send(player, "redeem.item-error");
-        }
     }
 }

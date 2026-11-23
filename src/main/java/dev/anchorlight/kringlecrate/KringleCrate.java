@@ -3,6 +3,7 @@ package dev.anchorlight.kringlecrate;
 import dev.anchorlight.kringlecrate.commands.JoinCommand;
 import dev.anchorlight.kringlecrate.commands.KcCommand;
 import dev.anchorlight.kringlecrate.commands.RedeemCommand;
+import dev.anchorlight.kringlecrate.commands.ResetCommand;
 import dev.anchorlight.kringlecrate.commands.RevealCommand;
 import dev.anchorlight.kringlecrate.commands.SubmitCommand;
 import dev.anchorlight.kringlecrate.commands.WishlistCommand;
@@ -18,29 +19,27 @@ import java.util.Collection;
 
 public class KringleCrate extends JavaPlugin {
 
-    private static ConfigManager configManager;
     private GiftConfigManager giftConfigManager;
     private static GiftManager giftManager;
     private static ParticipantManager participantManager;
     private static WishlistManager wishlistManager;
     private static EconomyManager economyManager;
 
-    private static FormatterUtils formatterUtils;
-    private static DateUtils dateUtils;
 
     private MessageService messages;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        configManager = new ConfigManager(this);
         giftConfigManager = new GiftConfigManager(this);
         giftManager = new GiftManager(this);
         participantManager = new ParticipantManager(this);
         wishlistManager = new WishlistManager(this);
         economyManager = new EconomyManager(this);
-        formatterUtils = new FormatterUtils(this);
-        dateUtils = new DateUtils(this);
+        // FormatterUtils and DateUtils set their own static plugin reference in their
+        // constructors; they are not retained as fields.
+        new FormatterUtils(this);
+        new DateUtils(this);
 
         // StoneLib: MiniMessage-backed messages.yml (copied/merged from the jar on first load).
         messages = new MessageService(this, "messages.yml");
@@ -82,6 +81,7 @@ public class KringleCrate extends JavaPlugin {
         router.register(new RevealCommand(this));
         router.register(new SubmitCommand(this));
         router.register(new RedeemCommand(this));
+        router.register(new ResetCommand(this));
         router.register(new WishlistCommand(this));
 
         KcCommand executor = new KcCommand(router);
@@ -96,10 +96,6 @@ public class KringleCrate extends JavaPlugin {
 
     public MessageService getMessages() {
         return messages;
-    }
-
-    public static ConfigManager getConfigManager() {
-        return configManager;
     }
 
     public GiftConfigManager getGiftConfigManager() {

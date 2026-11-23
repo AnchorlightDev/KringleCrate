@@ -54,12 +54,13 @@ the configured `event-timezone`. If the field is missing or invalid, KringleCrat
 | `/kc submit currency <amount>` | Send Vault currency instead of an item. |
 | `/kc wishlist <view|add|remove>` | Manage your gift wishlist once joined. |
 | `/kc redeem` | Redeem stored gifts during the redemption period. |
+| `/kc reset confirm` | Admin: clear all event data (participants, assignments, wishlists, gifts) to start a new event. |
 
 ## Permissions
 
 | Permission | Description |
 | --- | --- |
-| `kringlecrate.override` | Bypass reveal date restrictions (admins). |
+| `kringlecrate.override` | Admin: bypass the reveal/redemption date gates (reveal, join, submit) and run `/kc reset`. |
 | `kringlecrate.redeem` | Use the redeem command (enabled for players by default). |
 
 ## How It Works

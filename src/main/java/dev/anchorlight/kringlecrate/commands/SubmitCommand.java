@@ -9,6 +9,8 @@ import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import net.kyori.adventure.text.serializer.plaintext.PlainTextComponentSerializer;
 
 import java.text.NumberFormat;
 import java.util.List;
@@ -47,18 +49,24 @@ public class SubmitCommand implements SubCommand {
         Player player = (Player) sender;
         MessageService messages = plugin.getMessages();
         String playerUUID = player.getUniqueId().toString();
+        boolean override = player.hasPermission("kringlecrate.override");
 
-        if (DateUtils.isBeforeRevealDate()) {
+        if (!override && DateUtils.isBeforeRevealDate()) {
             messages.send(player, "submit.before-reveal", FormatterUtils.getFormattedRevealDate());
             return;
         }
 
-        if (DateUtils.isInRedemptionPeriod()) {
+        if (!override && DateUtils.isInRedemptionPeriod()) {
             messages.send(player, "submit.redemption-started");
             return;
         }
 
         plugin.getLogger().info("Submitting gift for player UUID: " + playerUUID);
+
+        // Make sure the Secret Santa pairing has been generated. Submission opens on the
+        // reveal date, which may be before anyone has run /kc reveal, so generate on demand
+        // here too rather than relying on /kc reveal to have created the assignments.
+        plugin.getParticipantManager().ensureAssignments();
 
         String assignedPlayer = plugin.getParticipantManager().getAssignedPlayer(playerUUID);
         if (assignedPlayer == null) {
@@ -80,11 +88,19 @@ public class SubmitCommand implements SubCommand {
             return;
         }
 
-        String itemDisplayName = itemInHand.hasItemMeta() && itemInHand.getItemMeta().hasDisplayName()
-                ? itemInHand.getItemMeta().getDisplayName()
+        ItemMeta meta = itemInHand.getItemMeta();
+        String itemDisplayName = (meta != null && meta.hasDisplayName())
+                ? PlainTextComponentSerializer.plainText().serialize(meta.displayName())
                 : itemInHand.getType().name().toLowerCase().replace('_', ' ');
 
-        plugin.getGiftManager().saveGiftSubmission(assignedPlayer, player.getName(), itemInHand);
+        try {
+            plugin.getGiftManager().saveGiftSubmission(assignedPlayer, player.getName(), itemInHand);
+        } catch (Exception e) {
+            plugin.getLogger().severe("[KringleCrate] Failed to save item gift for recipient "
+                    + assignedPlayer + ": " + e.getMessage());
+            messages.send(player, "submit.error");
+            return;
+        }
 
         player.getInventory().setItemInMainHand(null);
 
@@ -121,6 +137,13 @@ public class SubmitCommand implements SubCommand {
             return;
         }
 
+        // Double.parseDouble accepts "NaN"/"Infinity"; reject them before any economy call,
+        // since NaN slips past the <= 0 check (every NaN comparison is false).
+        if (!Double.isFinite(amount)) {
+            messages.send(player, "submit.currency-invalid-amount");
+            return;
+        }
+
         if (amount <= 0) {
             messages.send(player, "submit.currency-nonpositive");
             return;
@@ -136,7 +159,15 @@ public class SubmitCommand implements SubCommand {
             return;
         }
 
-        plugin.getGiftManager().saveCurrencyGift(assignedPlayer, player.getName(), amount);
+        try {
+            plugin.getGiftManager().saveCurrencyGift(assignedPlayer, player.getName(), amount);
+        } catch (Exception e) {
+            economyManager.deposit(player, amount); // refund: funds withdrawn but gift did not persist
+            plugin.getLogger().severe("[KringleCrate] Failed to save currency gift for recipient "
+                    + assignedPlayer + "; refunded " + amount + " to " + player.getName() + ": " + e.getMessage());
+            messages.send(player, "submit.error");
+            return;
+        }
 
         NumberFormat formatter = NumberFormat.getCurrencyInstance(Locale.getDefault());
         messages.send(player, "submit.currency-success", formatter.format(amount));

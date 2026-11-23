@@ -45,10 +45,26 @@ public class JoinCommand implements SubCommand {
             return;
         }
 
-        if (DateUtils.isInRedemptionPeriod()) {
+        boolean override = player.hasPermission("kringlecrate.override");
+
+        if (!override && DateUtils.isRevealDay()) {
+            // Roster closes at the reveal date so assignments cover a fixed set of
+            // players; a late joiner would otherwise have no recipient and no gifter.
+            messages.send(player, "join.reveal-closed");
+            return;
+        }
+
+        if (!override && DateUtils.isInRedemptionPeriod()) {
             messages.send(player, "join.redemption-locked");
             plugin.getLogger().info("[JOIN] Join attempt inside redemption period by " + playerUUID + ".");
             return;
+        }
+
+        if (override && plugin.getGiftConfigManager().getConfig().contains("assignments")) {
+            // An override join after pairings exist will not retroactively receive an
+            // assignment; a /kc reset is needed to regenerate pairings for everyone.
+            plugin.getLogger().warning("[JOIN] Override join by " + playerUUID
+                    + " after assignments were generated; they will have no recipient until /kc reset regenerates pairings.");
         }
 
         participantManager.addParticipant(playerUUID);

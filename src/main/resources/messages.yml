@@ -14,6 +14,7 @@ usage: "<red>Usage: /kc <{0}>"
 join:
   already: "<red>You have already joined the Secret Santa event!"
   redemption-locked: "<red>You cannot join the Secret Santa event during the redemption period."
+  reveal-closed: "<red>Sign-ups have closed for this year's Secret Santa — the reveal date has already passed."
   success: "<green>You have successfully joined the Secret Santa event! <aqua>Use /kc wishlist add [item] to share your wishes."
 
 # ---- /kc reveal ----
@@ -36,6 +37,7 @@ submit:
   no-recipient: "<red>You do not have an assigned recipient!"
   need-item: "<red>You need to hold an item to submit it as a gift."
   item-success: "<green>Your gift has been submitted to your recipient: <aqua>{0}</aqua><green>!"
+  error: "<red>An error occurred while submitting your gift. Please try again later."
   currency-unavailable: "<red>Currency gifts are currently unavailable. Please contact an administrator."
   currency-usage: "<red>Usage: /kc submit currency [amount]"
   currency-invalid-amount: "<red>Invalid amount. Please enter a valid number."
@@ -69,3 +71,8 @@ wishlist:
   remove-usage: "<red>Usage: /kc wishlist remove [item description]"
   remove-nomatch: "<yellow>No wishlist entry matched that description."
   remove-success: "<green>Removed from your wishlist: <gold>{0}"
+
+# ---- /kc reset (admin) ----
+reset:
+  confirm: "<yellow>This will erase ALL event data (participants, assignments, wishlists and gifts). Run <gold>/kc reset confirm</gold> <yellow>to proceed."
+  success: "<green>The Secret Santa event has been reset. Participants, assignments, wishlists and gifts were all cleared."
