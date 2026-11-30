@@ -14,7 +14,7 @@ usage: "<red>Usage: /kc <{0}>"
 join:
   already: "<red>You have already joined the Secret Santa event!"
   redemption-locked: "<red>You cannot join the Secret Santa event during the redemption period."
-  reveal-closed: "<red>Sign-ups have closed for this year's Secret Santa — the reveal date has already passed."
+  reveal-closed: "<red>Sign-ups have closed for this year's Secret Santa: the reveal date has already passed."
   success: "<green>You have successfully joined the Secret Santa event! <aqua>Use /kc wishlist add [item] to share your wishes."
 
 # ---- /kc reveal ----
@@ -33,7 +33,7 @@ reveal:
 # ---- /kc submit ----
 submit:
   before-reveal: "<red>You cannot submit gifts before the reveal date: <gold>{0}</gold>"
-  redemption-started: "<red>You cannot submit any more gifts as the redemption period has now started."
+  redemption-started: "<red>Gift submissions are closed: the redemption period has started."
   no-recipient: "<red>You do not have an assigned recipient!"
   need-item: "<red>You need to hold an item to submit it as a gift."
   item-success: "<green>Your gift has been submitted to your recipient: <aqua>{0}</aqua><green>!"

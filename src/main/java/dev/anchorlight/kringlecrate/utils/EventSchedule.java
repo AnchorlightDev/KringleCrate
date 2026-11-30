@@ -87,6 +87,20 @@ public final class EventSchedule {
         return !now.isBefore(redemption.start()) && !now.isAfter(redemption.end());
     }
 
+    /**
+     * True once the redemption window has opened, including after it has closed. False while the
+     * schedule is invalid. Used to close gift submission for good: a gift submitted after the
+     * window ends could never be redeemed.
+     */
+    public boolean hasRedemptionStarted() {
+        EventWindow reveal = revealWindow();
+        EventWindow redemption = redemptionWindow();
+        if (!valid(reveal, redemption)) {
+            return false;
+        }
+        return !Instant.now().isBefore(redemption.start());
+    }
+
     public String formattedRevealDate() {
         EventWindow reveal = revealWindow();
         return DISPLAY.format(ZonedDateTime.ofInstant(reveal.start(), reveal.zone()));

@@ -9,7 +9,6 @@
     <defaultGoal>clean package</defaultGoal>
     <resources>
       <resource>
-        <filtering>true</filtering>
         <directory>src/main/resources</directory>
       </resource>
     </resources>
@@ -39,14 +38,6 @@
                 <relocation>
                   <pattern>dev.dejvokep.boostedyaml</pattern>
                   <shadedPattern>dev.anchorlight.kringlecrate.libs.boostedyaml</shadedPattern>
-                </relocation>
-                <relocation>
-                  <pattern>com.zaxxer.hikari</pattern>
-                  <shadedPattern>dev.anchorlight.kringlecrate.libs.hikari</shadedPattern>
-                </relocation>
-                <relocation>
-                  <pattern>org.sqlite</pattern>
-                  <shadedPattern>dev.anchorlight.kringlecrate.libs.sqlite</shadedPattern>
                 </relocation>
               </relocations>
             </configuration>

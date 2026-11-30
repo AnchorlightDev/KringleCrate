@@ -8,7 +8,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import net.kyori.adventure.text.serializer.plaintext.PlainTextComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.text.NumberFormat;
 import java.util.List;
@@ -54,7 +54,9 @@ public class SubmitCommand implements SubCommand {
             return;
         }
 
-        if (!override && plugin.getSchedule().isInRedemptionPeriod()) {
+        // Closed from redemption start onwards, not just during the window: a gift submitted
+        // after redemption-end would sit in gifts.yml with no way to ever redeem it.
+        if (!override && plugin.getSchedule().hasRedemptionStarted()) {
             messages.send(player, "submit.redemption-started");
             return;
         }
