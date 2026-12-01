@@ -1,0 +1,176 @@
+package dev.anchorlight.kringlecrate.commands;
+
+import dev.anchorlight.kringlecrate.KringleCrate;
+import dev.anchorlight.stonelib.economy.EconomyService;
+import dev.anchorlight.stonelib.command.SubCommand;
+import dev.anchorlight.stonelib.message.MessageService;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+
+import java.text.NumberFormat;
+import java.util.List;
+import java.util.Locale;
+
+public class SubmitCommand implements SubCommand {
+
+    private final KringleCrate plugin;
+
+    public SubmitCommand(KringleCrate plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public String getName() {
+        return "submit";
+    }
+
+    @Override
+    public String getUsage() {
+        return "/kc submit [currency <amount>]";
+    }
+
+    @Override
+    public String getDescription() {
+        return "Submit the item in your hand, or currency, as a gift.";
+    }
+
+    @Override
+    public boolean playerOnly() {
+        return true;
+    }
+
+    @Override
+    public void execute(CommandSender sender, String[] args) {
+        Player player = (Player) sender;
+        MessageService messages = plugin.getMessages();
+        String playerUUID = player.getUniqueId().toString();
+        boolean override = player.hasPermission("kringlecrate.override");
+
+        if (!override && plugin.getSchedule().isBeforeRevealDate()) {
+            messages.send(player, "submit.before-reveal", plugin.getSchedule().formattedRevealDate());
+            return;
+        }
+
+        // Closed from redemption start onwards, not just during the window: a gift submitted
+        // after redemption-end would sit in gifts.yml with no way to ever redeem it.
+        if (!override && plugin.getSchedule().hasRedemptionStarted()) {
+            messages.send(player, "submit.redemption-started");
+            return;
+        }
+
+        plugin.getLogger().info("Submitting gift for player UUID: " + playerUUID);
+
+        // Make sure the Secret Santa pairing has been generated. Submission opens on the
+        // reveal date, which may be before anyone has run /kc reveal, so generate on demand
+        // here too rather than relying on /kc reveal to have created the assignments.
+        plugin.getParticipantManager().ensureAssignments();
+
+        String assignedPlayer = plugin.getParticipantManager().getAssignedPlayer(playerUUID);
+        if (assignedPlayer == null) {
+            messages.send(player, "submit.no-recipient");
+            plugin.getLogger().info("No assigned recipient found for UUID: " + playerUUID);
+            return;
+        }
+
+        plugin.getLogger().info("Assigned recipient for " + playerUUID + ": " + assignedPlayer);
+
+        if (args.length > 0 && args[0].equalsIgnoreCase("currency")) {
+            handleCurrencySubmission(player, assignedPlayer, args);
+            return;
+        }
+
+        ItemStack itemInHand = player.getInventory().getItemInMainHand();
+        if (itemInHand.getType().isAir()) {
+            messages.send(player, "submit.need-item");
+            return;
+        }
+
+        ItemMeta meta = itemInHand.getItemMeta();
+        String itemDisplayName = (meta != null && meta.hasDisplayName())
+                ? PlainTextComponentSerializer.plainText().serialize(meta.displayName())
+                : itemInHand.getType().name().toLowerCase().replace('_', ' ');
+
+        try {
+            plugin.getGiftManager().saveGiftSubmission(assignedPlayer, player.getName(), itemInHand);
+        } catch (Exception e) {
+            plugin.getLogger().severe("[KringleCrate] Failed to save item gift for recipient "
+                    + assignedPlayer + ": " + e.getMessage());
+            messages.send(player, "submit.error");
+            return;
+        }
+
+        player.getInventory().setItemInMainHand(null);
+
+        messages.send(player, "submit.item-success", itemDisplayName);
+        plugin.getLogger().info("Gift successfully submitted for recipient UUID: " + assignedPlayer);
+    }
+
+    @Override
+    public List<String> tabComplete(CommandSender sender, String[] args) {
+        if (args.length == 1) {
+            return Tab.filter(List.of("currency"), args[0]);
+        }
+        return List.of();
+    }
+
+    private void handleCurrencySubmission(Player player, String assignedPlayer, String[] args) {
+        MessageService messages = plugin.getMessages();
+        EconomyService economyService = plugin.getEconomyService();
+        if (economyService == null || !economyService.isAvailable()) {
+            messages.send(player, "submit.currency-unavailable");
+            return;
+        }
+
+        if (args.length < 2) {
+            messages.send(player, "submit.currency-usage");
+            return;
+        }
+
+        double amount;
+        try {
+            amount = Double.parseDouble(args[1]);
+        } catch (NumberFormatException e) {
+            messages.send(player, "submit.currency-invalid-amount");
+            return;
+        }
+
+        // Double.parseDouble accepts "NaN"/"Infinity"; reject them before any economy call,
+        // since NaN slips past the <= 0 check (every NaN comparison is false).
+        if (!Double.isFinite(amount)) {
+            messages.send(player, "submit.currency-invalid-amount");
+            return;
+        }
+
+        if (amount <= 0) {
+            messages.send(player, "submit.currency-nonpositive");
+            return;
+        }
+
+        if (!economyService.has(player, amount)) {
+            messages.send(player, "submit.currency-insufficient");
+            return;
+        }
+
+        if (!economyService.withdraw(player, amount)) {
+            messages.send(player, "submit.currency-withdraw-error");
+            return;
+        }
+
+        try {
+            plugin.getGiftManager().saveCurrencyGift(assignedPlayer, player.getName(), amount);
+        } catch (Exception e) {
+            economyService.deposit(player, amount); // refund: funds withdrawn but gift did not persist
+            plugin.getLogger().severe("[KringleCrate] Failed to save currency gift for recipient "
+                    + assignedPlayer + "; refunded " + amount + " to " + player.getName() + ": " + e.getMessage());
+            messages.send(player, "submit.error");
+            return;
+        }
+
+        NumberFormat formatter = NumberFormat.getCurrencyInstance(Locale.getDefault());
+        messages.send(player, "submit.currency-success", formatter.format(amount));
+        plugin.getLogger().info("Currency gift submitted for recipient UUID: " + assignedPlayer + " amount: " + amount);
+    }
+}

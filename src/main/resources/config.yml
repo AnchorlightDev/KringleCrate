@@ -1,3 +1,6 @@
-redemption-start: "2024-12-25T00:00:00"
-redemption-end: "2025-01-01T23:59:59"
-reveal-date: "2024-12-20T00:00:00"
+# All event dates are ISO-local timestamps (no zone offset); event-timezone interprets them.
+# These defaults target the current Christmas season - adjust the year each time you run the event.
+reveal-date: "2026-12-20T00:00:00"
+redemption-start: "2026-12-25T00:00:00"
+redemption-end: "2027-01-01T23:59:59"
+event-timezone: "Australia/Sydney"

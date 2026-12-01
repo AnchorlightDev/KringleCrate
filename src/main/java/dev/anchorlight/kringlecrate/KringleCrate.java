@@ -1,0 +1,125 @@
+package dev.anchorlight.kringlecrate;
+
+import dev.anchorlight.kringlecrate.commands.JoinCommand;
+import dev.anchorlight.kringlecrate.commands.KcCommand;
+import dev.anchorlight.kringlecrate.commands.RedeemCommand;
+import dev.anchorlight.kringlecrate.commands.ResetCommand;
+import dev.anchorlight.kringlecrate.commands.RevealCommand;
+import dev.anchorlight.kringlecrate.commands.SubmitCommand;
+import dev.anchorlight.kringlecrate.commands.WishlistCommand;
+import dev.anchorlight.kringlecrate.utils.*;
+import dev.anchorlight.stonelib.command.CommandRouter;
+import dev.anchorlight.stonelib.command.SubCommand;
+import dev.anchorlight.stonelib.economy.EconomyService;
+import dev.anchorlight.stonelib.yaml.YamlStore;
+import dev.anchorlight.stonelib.message.MessageService;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.Collection;
+
+public class KringleCrate extends JavaPlugin {
+
+    private YamlStore giftStore;
+    private static GiftManager giftManager;
+    private static ParticipantManager participantManager;
+    private static WishlistManager wishlistManager;
+    private static EconomyService economyService;
+
+
+    private MessageService messages;
+    private EventSchedule schedule;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        giftStore = new YamlStore(this, "gifts.yml", 1);
+        giftStore.load();
+        giftManager = new GiftManager(this);
+        participantManager = new ParticipantManager(this);
+        wishlistManager = new WishlistManager(this);
+        economyService = new EconomyService(this);
+        schedule = new EventSchedule(this);
+
+        // StoneLib: MiniMessage-backed messages.yml (copied/merged from the jar on first load).
+        messages = new MessageService(this, "messages.yml");
+
+        if (!economyService.setup()) {
+            getLogger().warning("[KringleCrate] Vault economy not detected. Currency gifts will be disabled.");
+        }
+
+        registerCommands();
+    }
+
+    private void registerCommands() {
+        // StoneLib command router: sub-command dispatch, permission + player-only checks, tab
+        // completion. The router's own replies are routed back through messages.yml.
+        CommandRouter router = new CommandRouter(this, "kc");
+        router.feedback(new CommandRouter.Feedback() {
+            @Override
+            public void usage(CommandSender sender, String rootLabel, Collection<String> visibleNames) {
+                messages.send(sender, "usage", String.join("|", visibleNames));
+            }
+
+            @Override
+            public void unknown(CommandSender sender, String rootLabel, String input) {
+                messages.send(sender, "unknown-subcommand", input);
+            }
+
+            @Override
+            public void noPermission(CommandSender sender, SubCommand sub) {
+                messages.send(sender, "no-permission");
+            }
+
+            @Override
+            public void playersOnly(CommandSender sender, SubCommand sub) {
+                messages.send(sender, "players-only");
+            }
+        });
+
+        router.register(new JoinCommand(this));
+        router.register(new RevealCommand(this));
+        router.register(new SubmitCommand(this));
+        router.register(new RedeemCommand(this));
+        router.register(new ResetCommand(this));
+        router.register(new WishlistCommand(this));
+
+        KcCommand executor = new KcCommand(router);
+        PluginCommand kc = getCommand("kc");
+        if (kc == null) {
+            getLogger().severe("[KringleCrate] Command 'kc' is missing from plugin.yml; commands will not work.");
+            return;
+        }
+        kc.setExecutor(executor);
+        kc.setTabCompleter(executor);
+    }
+
+    public MessageService getMessages() {
+        return messages;
+    }
+
+    public EventSchedule getSchedule() {
+        return schedule;
+    }
+
+    public YamlStore getGiftStore() {
+        return giftStore;
+    }
+
+    public static GiftManager getGiftManager() {
+        return giftManager;
+    }
+
+    public ParticipantManager getParticipantManager() {
+        return participantManager;
+    }
+
+    public WishlistManager getWishlistManager() {
+        return wishlistManager;
+    }
+
+    public EconomyService getEconomyService() {
+        return economyService;
+    }
+}
