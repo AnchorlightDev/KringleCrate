@@ -96,7 +96,10 @@ public class RevealCommand implements SubCommand {
         }
 
         // Single-threaded: generated exactly once and never re-shuffled after the fact.
-        participantManager.ensureAssignments();
+        if (!participantManager.ensureAssignments()) {
+            messages.send(player, "save-error");
+            return;
+        }
 
         String recipientUUID = participantManager.getAssignedPlayer(player.getUniqueId().toString());
 

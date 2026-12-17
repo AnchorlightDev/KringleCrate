@@ -161,10 +161,18 @@ public class WishlistCommand implements SubCommand {
             return;
         }
 
-        boolean added = plugin.getWishlistManager().addItem(playerUUID, wish);
-        if (!added) {
-            messages.send(player, "wishlist.add-duplicate");
-            return;
+        switch (plugin.getWishlistManager().addItem(playerUUID, wish)) {
+            case UNCHANGED -> {
+                messages.send(player, "wishlist.add-duplicate");
+                return;
+            }
+            case SAVE_FAILED -> {
+                messages.send(player, "save-error");
+                return;
+            }
+            case CHANGED -> {
+                // fall through to the success message
+            }
         }
 
         messages.send(player, "wishlist.add-success", wish);
@@ -178,10 +186,18 @@ public class WishlistCommand implements SubCommand {
         }
 
         String wish = String.join(" ", Arrays.copyOfRange(args, 1, args.length)).trim();
-        boolean removed = plugin.getWishlistManager().removeItem(playerUUID, wish);
-        if (!removed) {
-            messages.send(player, "wishlist.remove-nomatch");
-            return;
+        switch (plugin.getWishlistManager().removeItem(playerUUID, wish)) {
+            case UNCHANGED -> {
+                messages.send(player, "wishlist.remove-nomatch");
+                return;
+            }
+            case SAVE_FAILED -> {
+                messages.send(player, "save-error");
+                return;
+            }
+            case CHANGED -> {
+                // fall through to the success message
+            }
         }
 
         messages.send(player, "wishlist.remove-success", wish);

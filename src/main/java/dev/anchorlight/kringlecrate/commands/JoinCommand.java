@@ -62,7 +62,10 @@ public class JoinCommand implements SubCommand {
                     + " after assignments were generated; they will have no recipient until /kc reset regenerates pairings.");
         }
 
-        participantManager.addParticipant(playerUUID);
+        if (!participantManager.addParticipant(playerUUID)) {
+            messages.send(player, "save-error");
+            return;
+        }
         plugin.getWishlistManager().initializeWishlist(playerUUID);
 
         messages.send(player, "join.success");

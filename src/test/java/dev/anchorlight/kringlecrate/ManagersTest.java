@@ -92,9 +92,9 @@ class ManagersTest extends KringleTestBase {
     void wishlistRejectsBlankAndCaseInsensitiveDuplicates() {
         WishlistManager wishlists = plugin.getWishlistManager();
         UUID id = UUID.randomUUID();
-        assertTrue(wishlists.addItem(id, "  Diamond Pickaxe "));
-        assertFalse(wishlists.addItem(id, "diamond pickaxe"));
-        assertFalse(wishlists.addItem(id, "   "));
+        assertEquals(WishlistManager.Edit.CHANGED, wishlists.addItem(id, "  Diamond Pickaxe "));
+        assertEquals(WishlistManager.Edit.UNCHANGED, wishlists.addItem(id, "diamond pickaxe"));
+        assertEquals(WishlistManager.Edit.UNCHANGED, wishlists.addItem(id, "   "));
         assertEquals(List.of("Diamond Pickaxe"), wishlists.getWishlist(id));
     }
 
@@ -103,9 +103,9 @@ class ManagersTest extends KringleTestBase {
         WishlistManager wishlists = plugin.getWishlistManager();
         UUID id = UUID.randomUUID();
         wishlists.addItem(id, "Cake");
-        assertFalse(wishlists.removeItem(id, "pie"));
-        assertTrue(wishlists.removeItem(id, "CAKE"));
+        assertEquals(WishlistManager.Edit.UNCHANGED, wishlists.removeItem(id, "pie"));
+        assertEquals(WishlistManager.Edit.CHANGED, wishlists.removeItem(id, "CAKE"));
         assertTrue(wishlists.getWishlist(id).isEmpty());
-        assertFalse(wishlists.removeItem(id, "cake"), "empty list removes nothing");
+        assertEquals(WishlistManager.Edit.UNCHANGED, wishlists.removeItem(id, "cake"), "empty list removes nothing");
     }
 }

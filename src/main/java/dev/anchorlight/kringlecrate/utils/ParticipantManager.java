@@ -3,6 +3,7 @@ package dev.anchorlight.kringlecrate.utils;
 import dev.anchorlight.kringlecrate.KringleCrate;
 import dev.anchorlight.stonelib.yaml.YamlStore;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -30,15 +31,27 @@ public class ParticipantManager {
         return store().getStringList("participants");
     }
 
-    public void addParticipant(UUID playerUUID) {
+    /**
+     * Adds the player to the event.
+     *
+     * @return false if the save failed, in which case the player has not been added
+     */
+    public boolean addParticipant(UUID playerUUID) {
         YamlStore store = store();
-        List<String> participants = store.getStringList("participants");
-        if (!participants.contains(playerUUID.toString())) {
-            participants.add(playerUUID.toString());
-            store.set("participants", participants);
-            store.save();
-            plugin.getLogger().info("Player " + playerUUID + " added to the Secret Santa participants list.");
+        List<String> before = store.getStringList("participants");
+        if (before.contains(playerUUID.toString())) {
+            return true;
         }
+        List<String> participants = new ArrayList<>(before);
+        participants.add(playerUUID.toString());
+        store.set("participants", participants);
+        if (!store.save()) {
+            store.set("participants", before.isEmpty() ? null : before);
+            plugin.getLogger().severe("Could not save " + playerUUID + " joining the event; they were not added.");
+            return false;
+        }
+        plugin.getLogger().info("Player " + playerUUID + " added to the Secret Santa participants list.");
+        return true;
     }
 
     /**
@@ -74,19 +87,25 @@ public class ParticipantManager {
     // which needs a recipient (reveal, submit) produces the pairing on demand rather than it
     // being a side effect of /kc reveal alone. Must be called on the main server thread: the
     // check-then-generate is only safe because command execution is single-threaded.
-    public void ensureAssignments() {
-        if (!hasAssignments()) {
-            assignParticipants();
+    //
+    // Returns false only when pairings were generated but could not be saved. They are then
+    // dropped from memory too: pairings that exist only in memory would be replaced by different
+    // ones after a restart, after players had already been told who to buy for.
+    public boolean ensureAssignments() {
+        if (hasAssignments()) {
+            return true;
         }
+        return assignParticipants();
     }
 
-    public void assignParticipants() {
+    /** Pairs everyone up. False if the pairings could not be saved (and so were not kept). */
+    public boolean assignParticipants() {
         YamlStore store = store();
         List<String> participants = store.getStringList("participants");
 
         if (participants.size() < 2) {
             plugin.getLogger().severe("Not enough participants to assign recipients.");
-            return;
+            return true; // nothing to save; callers report "not enough participants" themselves
         }
 
         // Shuffle, then each player gives to the next one in the list, and the last gives to the
@@ -99,7 +118,12 @@ public class ParticipantManager {
             store.set("assignments." + giver, recipient);
         }
 
-        store.save();
+        if (!store.save()) {
+            store.set("assignments", null);
+            plugin.getLogger().severe("Could not save the Secret Santa pairings; nobody has been paired yet.");
+            return false;
+        }
         plugin.getLogger().info("Recipients successfully assigned!");
+        return true;
     }
 }

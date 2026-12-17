@@ -24,6 +24,16 @@ public class WishlistManager {
         return plugin.getGiftStore();
     }
 
+    /** The outcome of an add or remove. */
+    public enum Edit {
+        /** The list changed and was saved. */
+        CHANGED,
+        /** Nothing to do: a duplicate or blank add, or a remove that matched nothing. */
+        UNCHANGED,
+        /** The save failed; the list is as it was. */
+        SAVE_FAILED
+    }
+
     public void initializeWishlist(UUID playerUUID) {
         YamlStore store = store();
         String path = getWishlistPath(playerUUID);
@@ -38,42 +48,45 @@ public class WishlistManager {
         return Collections.unmodifiableList(new ArrayList<>(wishlist));
     }
 
-    /** Adds {@code wish}. False if it is blank or already on the list. */
-    public boolean addItem(UUID playerUUID, String wish) {
-        YamlStore store = store();
-        List<String> wishlist = new ArrayList<>(store.getStringList(getWishlistPath(playerUUID)));
+    /** Adds {@code wish}. UNCHANGED if it is blank or already on the list. */
+    public Edit addItem(UUID playerUUID, String wish) {
+        List<String> before = store().getStringList(getWishlistPath(playerUUID));
         String normalizedWish = wish.trim();
         if (normalizedWish.isEmpty()) {
-            return false;
+            return Edit.UNCHANGED;
         }
 
-        for (String entry : wishlist) {
+        for (String entry : before) {
             if (entry.equalsIgnoreCase(normalizedWish)) {
-                return false;
+                return Edit.UNCHANGED;
             }
         }
 
+        List<String> wishlist = new ArrayList<>(before);
         wishlist.add(normalizedWish);
-        store.set(getWishlistPath(playerUUID), wishlist);
-        store.save();
-        return true;
+        return saveOrRollBack(playerUUID, wishlist, before);
     }
 
-    /** Removes every entry matching {@code wish}, ignoring case. False if none matched. */
-    public boolean removeItem(UUID playerUUID, String wish) {
-        YamlStore store = store();
-        List<String> wishlist = new ArrayList<>(store.getStringList(getWishlistPath(playerUUID)));
-        if (wishlist.isEmpty()) {
-            return false;
-        }
-
+    /** Removes every entry matching {@code wish}, ignoring case. UNCHANGED if none matched. */
+    public Edit removeItem(UUID playerUUID, String wish) {
+        List<String> before = store().getStringList(getWishlistPath(playerUUID));
         String normalizedWish = wish.trim();
-        boolean removed = wishlist.removeIf(entry -> entry.equalsIgnoreCase(normalizedWish));
-        if (removed) {
-            store.set(getWishlistPath(playerUUID), wishlist);
-            store.save();
+        List<String> wishlist = new ArrayList<>(before);
+        if (!wishlist.removeIf(entry -> entry.equalsIgnoreCase(normalizedWish))) {
+            return Edit.UNCHANGED;
         }
-        return removed;
+        return saveOrRollBack(playerUUID, wishlist, before);
+    }
+
+    private Edit saveOrRollBack(UUID playerUUID, List<String> after, List<String> before) {
+        YamlStore store = store();
+        store.set(getWishlistPath(playerUUID), after);
+        if (store.save()) {
+            return Edit.CHANGED;
+        }
+        store.set(getWishlistPath(playerUUID), before);
+        plugin.getLogger().severe("Could not save a wishlist change for " + playerUUID + "; it was not made.");
+        return Edit.SAVE_FAILED;
     }
 
     private String getWishlistPath(UUID playerUUID) {

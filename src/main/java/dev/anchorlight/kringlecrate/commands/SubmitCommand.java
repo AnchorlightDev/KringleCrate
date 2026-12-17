@@ -68,7 +68,10 @@ public class SubmitCommand implements SubCommand {
         // Make sure the Secret Santa pairing has been generated. Submission opens on the
         // reveal date, which may be before anyone has run /kc reveal, so generate on demand
         // here too rather than relying on /kc reveal to have created the assignments.
-        plugin.getParticipantManager().ensureAssignments();
+        if (!plugin.getParticipantManager().ensureAssignments()) {
+            messages.send(player, "save-error");
+            return;
+        }
 
         String assignedPlayer = plugin.getParticipantManager().getAssignedPlayer(playerUUID);
         if (assignedPlayer == null) {
