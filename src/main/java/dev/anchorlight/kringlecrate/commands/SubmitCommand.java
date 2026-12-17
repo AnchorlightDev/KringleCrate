@@ -10,9 +10,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
-import java.text.NumberFormat;
 import java.util.List;
-import java.util.Locale;
 
 public class SubmitCommand implements SubCommand {
 
@@ -93,11 +91,16 @@ public class SubmitCommand implements SubCommand {
                 ? PlainTextComponentSerializer.plainText().serialize(meta.displayName())
                 : itemInHand.getType().name().toLowerCase().replace('_', ' ');
 
+        boolean saved;
         try {
-            plugin.getGiftManager().saveGiftSubmission(assignedPlayer, player.getName(), itemInHand);
+            saved = plugin.getGiftManager().saveGiftSubmission(assignedPlayer, player.getName(), itemInHand);
         } catch (Exception e) {
             plugin.getLogger().severe("[KringleCrate] Failed to save item gift for recipient "
                     + assignedPlayer + ": " + e.getMessage());
+            saved = false;
+        }
+        if (!saved) {
+            // The gift did not reach disk; leave the item in the player's hand.
             messages.send(player, "submit.error");
             return;
         }
@@ -159,18 +162,25 @@ public class SubmitCommand implements SubCommand {
             return;
         }
 
+        boolean saved;
         try {
-            plugin.getGiftManager().saveCurrencyGift(assignedPlayer, player.getName(), amount);
+            saved = plugin.getGiftManager().saveCurrencyGift(assignedPlayer, player.getName(), amount);
         } catch (Exception e) {
-            economyService.deposit(player, amount); // refund: funds withdrawn but gift did not persist
             plugin.getLogger().severe("[KringleCrate] Failed to save currency gift for recipient "
-                    + assignedPlayer + "; refunded " + amount + " to " + player.getName() + ": " + e.getMessage());
+                    + assignedPlayer + ": " + e.getMessage());
+            saved = false;
+        }
+        if (!saved) {
+            // Funds were withdrawn but the gift did not reach disk: refund.
+            boolean refunded = economyService.deposit(player, amount);
+            plugin.getLogger().severe("[KringleCrate] Currency gift for recipient " + assignedPlayer
+                    + " not saved; refund of " + amount + " to " + player.getName()
+                    + (refunded ? " succeeded." : " FAILED - refund manually."));
             messages.send(player, "submit.error");
             return;
         }
 
-        NumberFormat formatter = NumberFormat.getCurrencyInstance(Locale.getDefault());
-        messages.send(player, "submit.currency-success", formatter.format(amount));
+        messages.send(player, "submit.currency-success", economyService.format(amount));
         plugin.getLogger().info("Currency gift submitted for recipient UUID: " + assignedPlayer + " amount: " + amount);
     }
 }

@@ -95,8 +95,7 @@ public class RevealCommand implements SubCommand {
         // Single-threaded: generated exactly once and never re-shuffled after the fact.
         participantManager.ensureAssignments();
 
-        String recipientUUID = plugin.getGiftStore()
-                .getString("assignments." + player.getUniqueId(), null);
+        String recipientUUID = participantManager.getAssignedPlayer(player.getUniqueId().toString());
 
         if (recipientUUID == null) {
             messages.send(player, "reveal.no-recipient");
@@ -123,7 +122,9 @@ public class RevealCommand implements SubCommand {
 
         String recipientUUID = participantManager.getAssignedPlayer(player.getUniqueId().toString());
         if (recipientUUID == null) {
-            messages.send(player, "reveal.wishlist-need-reveal");
+            // An entry that exists but is unreadable is an admin problem, not "reveal first".
+            boolean damaged = participantManager.hasAssignmentEntry(player.getUniqueId().toString());
+            messages.send(player, damaged ? "reveal.no-recipient" : "reveal.wishlist-need-reveal");
             return;
         }
 

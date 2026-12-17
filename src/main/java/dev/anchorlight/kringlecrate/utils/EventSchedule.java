@@ -101,13 +101,25 @@ public final class EventSchedule {
         return !Instant.now().isBefore(redemption.start());
     }
 
+    /**
+     * Shown in place of a date while the schedule is invalid. EventWindow invents "now" for a value
+     * it cannot read, so formatting it would tell players the event opens at the current moment.
+     */
+    public static final String UNSET = "not scheduled yet";
+
     public String formattedRevealDate() {
         EventWindow reveal = revealWindow();
+        if (!valid(reveal, redemptionWindow())) {
+            return UNSET;
+        }
         return DISPLAY.format(ZonedDateTime.ofInstant(reveal.start(), reveal.zone()));
     }
 
     public String formattedRedemptionPeriod() {
         EventWindow redemption = redemptionWindow();
+        if (!valid(revealWindow(), redemption)) {
+            return UNSET;
+        }
         return DISPLAY.format(ZonedDateTime.ofInstant(redemption.start(), redemption.zone()))
                 + " to "
                 + DISPLAY.format(ZonedDateTime.ofInstant(redemption.end(), redemption.zone()));

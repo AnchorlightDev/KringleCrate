@@ -33,8 +33,28 @@ public class ParticipantManager {
         }
     }
 
+    /**
+     * The recipient's UUID string, or null when there is no assignment or the stored value is not a
+     * valid UUID (a hand-edited or damaged gifts.yml). Callers parse the result with
+     * {@code UUID.fromString}, so a bad value must stop here rather than throw in a command.
+     */
     public String getAssignedPlayer(String playerUUID) {
-        return store().getString("assignments." + playerUUID, null);
+        String recipient = store().getString("assignments." + playerUUID, null);
+        if (recipient == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(recipient.trim()).toString();
+        } catch (IllegalArgumentException e) {
+            plugin.getLogger().warning("Ignoring invalid assignment for " + playerUUID + " in gifts.yml: '"
+                    + recipient + "' is not a UUID. Fix it by hand or run /kc reset.");
+            return null;
+        }
+    }
+
+    /** True when gifts.yml holds an assignment entry for the player, valid or not. */
+    public boolean hasAssignmentEntry(String playerUUID) {
+        return store().contains("assignments." + playerUUID);
     }
 
     // Generate assignments once, if they do not already exist. Centralised so that any command

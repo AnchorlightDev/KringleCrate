@@ -55,7 +55,14 @@ public class ResetCommand implements SubCommand {
 
         YamlStore store = plugin.getGiftStore();
         store.clear();
-        store.save();
+        if (!store.save()) {
+            // Memory is empty but gifts.yml still holds the old event: tell the admin rather than
+            // claiming success, since a restart would bring the old data straight back.
+            messages.send(sender, "reset.save-failed");
+            plugin.getLogger().severe("[RESET] Event data cleared in memory by " + sender.getName()
+                    + " but gifts.yml could not be saved; the old data will return on restart.");
+            return;
+        }
 
         messages.send(sender, "reset.success");
         plugin.getLogger().warning("[RESET] All event data cleared by " + sender.getName() + ".");

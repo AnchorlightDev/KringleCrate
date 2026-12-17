@@ -9,7 +9,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.text.NumberFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -91,12 +90,24 @@ public class RedeemCommand implements SubCommand {
             return;
         }
 
-        // Redeem must be all-or-nothing. Deposit currency first: it is the only step that
-        // can fail after validation, and at this point nothing has been handed out, so an
-        // early return leaves the gift records intact for a clean retry (no duplication).
+        // Redeem must be all-or-nothing. Remove the gifts from disk BEFORE handing anything out:
+        // if that save fails, nothing has been given and the gifts stay put. Doing it the other way
+        // round (deliver, then clear) lets a failed save leave the gifts on disk, redeemable a
+        // second time after a restart.
+        List<Object> snapshot = giftManager.snapshot(playerUUID);
+        if (!giftManager.clearRedeemed(playerUUID)) {
+            giftManager.restore(playerUUID, snapshot);
+            messages.send(player, "redeem.item-error");
+            plugin.getLogger().severe("[REDEEM] Could not save gift removal for player UUID: " + playerUUID + "; nothing was handed out.");
+            return;
+        }
+
+        // Currency is the only step that can still fail. Nothing has been handed out yet, so put
+        // the gifts back for a clean retry.
         if (hasCurrency && !economyService.deposit(player, totalCurrency)) {
+            giftManager.restore(playerUUID, snapshot);
             messages.send(player, "redeem.currency-error");
-            plugin.getLogger().severe("[REDEEM] Currency deposit failed for player UUID: " + playerUUID + "; gifts left intact for retry.");
+            plugin.getLogger().severe("[REDEEM] Currency deposit failed for player UUID: " + playerUUID + "; gifts restored for retry.");
             return;
         }
 
@@ -111,13 +122,8 @@ public class RedeemCommand implements SubCommand {
                     + "; dropped " + overflow.size() + " gift stack(s) at their location.");
         }
 
-        // Every gift has now been delivered exactly once; clear the records so they cannot
-        // be redeemed again.
-        giftManager.clearGifts(playerUUID);
-
         if (hasCurrency) {
-            NumberFormat formatter = NumberFormat.getCurrencyInstance();
-            messages.send(player, "redeem.currency-received", formatter.format(totalCurrency));
+            messages.send(player, "redeem.currency-received", economyService.format(totalCurrency));
         }
 
         messages.send(player, "redeem.success");
@@ -127,7 +133,7 @@ public class RedeemCommand implements SubCommand {
     private int countFreeInventorySlots(Player player) {
         int freeSlots = 0;
         for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (item == null) freeSlots++;
+            if (item == null || item.getType().isAir()) freeSlots++;
         }
         return freeSlots;
     }

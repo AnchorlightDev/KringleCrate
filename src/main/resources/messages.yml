@@ -76,3 +76,4 @@ wishlist:
 reset:
   confirm: "<yellow>This will erase ALL event data (participants, assignments, wishlists and gifts). Run <gold>/kc reset confirm</gold> <yellow>to proceed."
   success: "<green>The Secret Santa event has been reset. Participants, assignments, wishlists and gifts were all cleared."
+  save-failed: "<red>Event data was cleared in memory, but gifts.yml could not be saved. Check the console; the old data will return on restart."

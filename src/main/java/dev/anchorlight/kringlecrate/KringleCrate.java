@@ -15,11 +15,17 @@ import dev.anchorlight.stonelib.yaml.YamlStore;
 import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Collection;
 
 public class KringleCrate extends JavaPlugin {
+
+    static final String GIFTS_FILE = "gifts.yml";
 
     private YamlStore giftStore;
     private static GiftManager giftManager;
@@ -34,7 +40,20 @@ public class KringleCrate extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        giftStore = new YamlStore(this, "gifts.yml", 1);
+
+        // YamlStore (via Bukkit's YamlConfiguration) loads an unparseable file as EMPTY and logs it.
+        // The next save would then overwrite every participant, assignment, wishlist and gift with
+        // that empty state. Refuse to start instead, so an admin can repair the file first.
+        File giftsFile = new File(getDataFolder(), GIFTS_FILE);
+        if (!isReadable(giftsFile)) {
+            getLogger().severe("[KringleCrate] " + GIFTS_FILE + " exists but cannot be parsed. KringleCrate is"
+                    + " disabling itself so the file is not overwritten. Fix or restore " + giftsFile.getPath()
+                    + " and restart.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        giftStore = new YamlStore(this, GIFTS_FILE, 1);
         giftStore.load();
         giftManager = new GiftManager(this);
         participantManager = new ParticipantManager(this);
@@ -45,11 +64,38 @@ public class KringleCrate extends JavaPlugin {
         // StoneLib: MiniMessage-backed messages.yml (copied/merged from the jar on first load).
         messages = new MessageService(this, "messages.yml");
 
+        // The economy plugin behind Vault (EssentialsX, CMI, ...) may enable after us, so check once
+        // the server has finished loading plugins rather than only here; getEconomyService() also
+        // retries on demand.
         if (!economyService.setup()) {
-            getLogger().warning("[KringleCrate] Vault economy not detected. Currency gifts will be disabled.");
+            getServer().getScheduler().runTask(this, () -> {
+                if (!economyService.setup()) {
+                    getLogger().warning("[KringleCrate] Vault economy not detected. Currency gifts will be disabled.");
+                }
+            });
         }
 
         registerCommands();
+    }
+
+    @Override
+    public void onDisable() {
+        // Every change saves straight away; this only retries one whose save failed.
+        if (giftStore != null) {
+            giftStore.saveIfDirty();
+        }
+    }
+
+    private static boolean isReadable(File file) {
+        if (!file.isFile()) {
+            return true; // missing is fine: the store starts empty
+        }
+        try {
+            new YamlConfiguration().load(file);
+            return true;
+        } catch (IOException | InvalidConfigurationException e) {
+            return false;
+        }
     }
 
     private void registerCommands() {
@@ -119,7 +165,14 @@ public class KringleCrate extends JavaPlugin {
         return wishlistManager;
     }
 
+    /**
+     * The economy, re-resolved on demand while none is attached: an economy plugin that registered
+     * with Vault after we enabled (or was reloaded) is picked up without a restart.
+     */
     public EconomyService getEconomyService() {
+        if (economyService != null && !economyService.isAvailable()) {
+            economyService.setup();
+        }
         return economyService;
     }
 }
