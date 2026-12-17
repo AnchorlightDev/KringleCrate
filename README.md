@@ -27,8 +27,8 @@ Full documentation, including a player guide: [anchorlight.dev/docs/products/kri
 
 ## Installation
 
-1. Build the jar (below), or download a release from the
-   [releases page](https://github.com/AnchorlightDev/KringleCrate/releases) once 1.2.0 is published.
+1. Download `kringlecrate-<version>.jar` from the
+   [releases page](https://github.com/AnchorlightDev/KringleCrate/releases), or build it yourself (below).
 2. Drop `kringlecrate-<version>.jar` into your server's `plugins/` folder.
 3. Start the server once to generate `config.yml`.
 4. Set the event dates and timezone (see below).
