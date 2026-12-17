@@ -1,6 +1,6 @@
 name: KringleCrate
 main: dev.anchorlight.kringlecrate.KringleCrate
-version: 1.2.0
+version: 1.0.0
 api-version: '26.2'
 description: A Secret Santa plugin for Minecraft.
 softdepend:
