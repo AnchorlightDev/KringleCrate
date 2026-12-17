@@ -56,6 +56,20 @@ redeem:
   currency-error: "<red>An error occurred while redeeming your currency gifts. Please contact an administrator."
   item-error: "<red>An error occurred while redeeming your gifts. Please contact an administrator."
   success: "<green>All your gifts have been redeemed!"
+  gift-from: "<gold> - <white>{0} <gray>from <aqua>{1}"
+  gift: "<gold> - <white>{0}"
+
+# ---- /kc redeem crate menu ----
+# These use named placeholders: <count>, <sender>.
+crate:
+  title: "<dark_red>Your KringleCrate <dark_gray>(<count>)"
+  present-from: "<gold>A gift from <aqua><sender>"
+  present: "<gold>A wrapped gift"
+  present-lore: "<gray>Click to unwrap"
+  unwrapped-from: "<green>You unwrapped <gold>{0}</gold> <green>from <aqua>{1}</aqua><green>!"
+  unwrapped: "<green>You unwrapped <gold>{0}</gold><green>!"
+  no-space: "<red>Make a free inventory slot before unwrapping that gift."
+  gone: "<yellow>That gift has already been opened."
 
 # ---- /kc wishlist ----
 wishlist:
@@ -71,9 +85,29 @@ wishlist:
   remove-usage: "<red>Usage: /kc wishlist remove [item description]"
   remove-nomatch: "<yellow>No wishlist entry matched that description."
   remove-success: "<green>Removed from your wishlist: <gold>{0}"
+  player-not-found: "<red>No participant named <gold>{0}</gold><red>."
 
 # ---- /kc reset (admin) ----
 reset:
   confirm: "<yellow>This will erase ALL event data (participants, assignments, wishlists and gifts). Run <gold>/kc reset confirm</gold> <yellow>to proceed."
   success: "<green>The Secret Santa event has been reset. Participants, assignments, wishlists and gifts were all cleared."
   save-failed: "<red>Event data was cleared in memory, but gifts.yml could not be saved. Check the console; the old data will return on restart."
+
+# ---- /kc status (admin) ----
+status:
+  header: "<gold>KringleCrate status <gray>(stage: <white>{0}</white>)"
+  participants: "<yellow>Participants: <white>{0}</white>, pairings generated: <white>{1}"
+  given: "<yellow>Sent a gift: <white>{0}/{1}"
+  not-given: "<yellow>Not yet given: <white>{0}"
+  pending: "<yellow>Gifts waiting to be redeemed: <white>{0}</white> for <white>{1}</white> player(s)"
+
+# ---- /kc reload (admin) ----
+reload:
+  success: "<green>Reloaded config.yml and messages.yml. Event stage: <gold>{0}"
+
+# ---- Login reminders (login-reminders in config.yml) ----
+reminder:
+  wishlist-empty: "<aqua>Secret Santa: your wishlist is empty! Add ideas with <gold>/kc wishlist add [item]</gold><aqua> before the reveal on <gold>{0}</gold><aqua>."
+  reveal-soon: "<aqua>Secret Santa: recipients are revealed on <gold>{0}</gold><aqua>. You can still edit your wishlist with <gold>/kc wishlist</gold><aqua>."
+  send-gift: "<green>Secret Santa: you haven't sent a gift yet! Use <gold>/kc reveal</gold><green> to see who you're buying for, then hold the gift and use <gold>/kc submit</gold><green>. Gifts open <gold>{0}</gold><green>."
+  gifts-waiting: "<green>Secret Santa: you have <gold>{0}</gold><green> gift(s) waiting! Use <gold>/kc redeem</gold><green> to open them."

@@ -18,8 +18,84 @@ public class GiftManager {
         return plugin.getGiftStore();
     }
 
+    private static final String GIVERS = "givers";
+
     private static String path(UUID recipientUUID) {
         return "gifts." + recipientUUID;
+    }
+
+    /** True once the player has had at least one gift accepted this event. */
+    public boolean hasGiven(UUID playerUUID) {
+        return store().getStringList(GIVERS).contains(playerUUID.toString());
+    }
+
+    /** Readable gifts still waiting, per recipient, for every recipient that has any. */
+    public Map<UUID, Integer> pendingCounts() {
+        Map<UUID, Integer> counts = new LinkedHashMap<>();
+        for (String key : store().keys("gifts")) {
+            UUID recipient;
+            try {
+                recipient = UUID.fromString(key);
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            int count = getGiftRecords(recipient).size();
+            if (count > 0) {
+                counts.put(recipient, count);
+            }
+        }
+        return counts;
+    }
+
+    /** Outcome of taking one gift out of storage, for the crate menu. */
+    public enum TakeResult {
+        /** Removed and saved: hand it over. */
+        TAKEN,
+        /** Already gone (opened elsewhere, or the event was reset): hand over nothing. */
+        GONE,
+        /** The removal could not be saved; storage is unchanged: hand over nothing. */
+        SAVE_FAILED
+    }
+
+    /**
+     * Removes the one stored entry behind {@code record} and saves, BEFORE anything is handed out,
+     * for the same reason {@link #clearRedeemed} does: a gift delivered while still on disk could be
+     * delivered again after a restart. Identical gifts are interchangeable, so the first equal
+     * entry is the one removed.
+     */
+    public TakeResult take(UUID recipientUUID, GiftRecord record) {
+        String basePath = path(recipientUUID);
+        List<?> existing = store().raw().getList(basePath);
+        if (existing == null || record.source == null) {
+            return TakeResult.GONE;
+        }
+        List<Object> remaining = new ArrayList<>(existing);
+        if (!remaining.remove(record.source)) {
+            return TakeResult.GONE;
+        }
+        store().set(basePath, remaining.isEmpty() ? null : remaining);
+        if (store().save()) {
+            return TakeResult.TAKEN;
+        }
+        store().set(basePath, new ArrayList<>(existing));
+        plugin.getLogger().severe("[KringleCrate] [TAKE] Could not save removal of a gift for recipient "
+                + recipientUUID + "; nothing was handed out.");
+        return TakeResult.SAVE_FAILED;
+    }
+
+    /** Puts back one gift taken with {@link #take} whose delivery then failed. */
+    public boolean giveBack(UUID recipientUUID, GiftRecord record) {
+        String basePath = path(recipientUUID);
+        List<?> existing = store().raw().getList(basePath);
+        List<Object> gifts = existing == null ? new ArrayList<>() : new ArrayList<>(existing);
+        gifts.add(record.source);
+        store().set(basePath, gifts);
+        boolean saved = store().save();
+        if (!saved) {
+            plugin.getLogger().severe("[KringleCrate] [TAKE] Could not save a returned gift for recipient "
+                    + recipientUUID + "; it is held in memory and will be retried at shutdown.");
+        }
+        return saved;
     }
 
     /**
@@ -29,12 +105,20 @@ public class GiftManager {
      *         back, so the caller must not take the item from the sender.
      */
     public boolean saveGiftSubmission(String recipient, String senderName, ItemStack gift) {
+        return saveGiftSubmission(recipient, senderName, null, gift);
+    }
+
+    /** As above, also recording {@code senderId} as having given (for status and reminders). */
+    public boolean saveGiftSubmission(String recipient, String senderName, UUID senderId, ItemStack gift) {
         Map<String, Object> giftData = new HashMap<>();
         giftData.put("type", GiftType.ITEM.name());
         giftData.put("item", ItemCodec.encode(gift));
         giftData.put("sender", senderName);
+        if (senderId != null) {
+            giftData.put("sender-uuid", senderId.toString());
+        }
 
-        boolean saved = appendGift(UUID.fromString(recipient), giftData);
+        boolean saved = appendGift(UUID.fromString(recipient), giftData, senderId);
         if (saved) {
             plugin.getLogger().info("[KringleCrate] [SAVE] Item gift saved for recipient " + recipient + ": " + giftData);
         }
@@ -48,12 +132,20 @@ public class GiftManager {
      *         back, so the caller must refund the sender.
      */
     public boolean saveCurrencyGift(String recipient, String senderName, double amount) {
+        return saveCurrencyGift(recipient, senderName, null, amount);
+    }
+
+    /** As above, also recording {@code senderId} as having given (for status and reminders). */
+    public boolean saveCurrencyGift(String recipient, String senderName, UUID senderId, double amount) {
         Map<String, Object> giftData = new HashMap<>();
         giftData.put("type", GiftType.CURRENCY.name());
         giftData.put("amount", amount);
         giftData.put("sender", senderName);
+        if (senderId != null) {
+            giftData.put("sender-uuid", senderId.toString());
+        }
 
-        boolean saved = appendGift(UUID.fromString(recipient), giftData);
+        boolean saved = appendGift(UUID.fromString(recipient), giftData, senderId);
         if (saved) {
             plugin.getLogger().info("[KringleCrate] [SAVE] Currency gift saved for recipient " + recipient + ": " + amount);
         }
@@ -63,18 +155,29 @@ public class GiftManager {
     // YamlStore.save() never throws: it logs and returns false. Check it, and undo the in-memory
     // append on failure, so a gift is never acknowledged (and the item or money taken) when it would
     // vanish on the next restart.
-    private boolean appendGift(UUID recipientUUID, Map<String, Object> giftData) {
+    //
+    // The giver is recorded in the same save as the gift, so "has given" can never disagree with
+    // what is on disk. Gifts are removed when redeemed; the givers list is not, so status stays
+    // right during and after redemption.
+    private boolean appendGift(UUID recipientUUID, Map<String, Object> giftData, UUID giverId) {
         String basePath = path(recipientUUID);
         List<?> existing = store().raw().getList(basePath);
+        List<String> giversBefore = store().getStringList(GIVERS);
 
         List<Object> gifts = existing == null ? new ArrayList<>() : new ArrayList<>(existing);
         gifts.add(giftData);
         store().set(basePath, gifts);
+        if (giverId != null && !giversBefore.contains(giverId.toString())) {
+            List<String> givers = new ArrayList<>(giversBefore);
+            givers.add(giverId.toString());
+            store().set(GIVERS, givers);
+        }
 
         if (store().save()) {
             return true;
         }
         store().set(basePath, existing == null ? null : new ArrayList<>(existing));
+        store().set(GIVERS, giversBefore.isEmpty() ? null : giversBefore);
         plugin.getLogger().severe("[KringleCrate] [SAVE] Could not save gift for recipient " + recipientUUID
                 + "; the gift was not accepted.");
         return false;
@@ -85,6 +188,7 @@ public class GiftManager {
         for (Object entry : rawEntries(recipientUUID)) {
             GiftRecord record = parse(recipientUUID, entry, true);
             if (record != null) {
+                record.source = entry;
                 giftRecords.add(record);
             }
         }
@@ -208,6 +312,8 @@ public class GiftManager {
         private final ItemStack item;
         private final double currencyAmount;
         private final String sender;
+        /** The stored entry this record was read from, so {@link #take} can remove exactly it. */
+        private Object source;
 
         private GiftRecord(GiftType type, ItemStack item, double currencyAmount, String sender) {
             this.type = type;

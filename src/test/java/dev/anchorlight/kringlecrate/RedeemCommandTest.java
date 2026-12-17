@@ -46,26 +46,52 @@ class RedeemCommandTest extends KringleTestBase {
 
     @Test
     void redeemDeliversEveryGiftOnce() {
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
         assertTrue(drain(bob).contains("All your gifts have been redeemed"));
         assertEquals(2, count(Material.DIAMOND));
         assertEquals(1, count(Material.CAKE));
         assertEquals(0, pending());
 
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
         assertTrue(drain(bob).contains("no valid gifts"));
         assertEquals(2, count(Material.DIAMOND), "second redeem gives nothing more");
     }
 
     @Test
+    void redeemAllListsEachGiftWithItsSender() {
+        bob.performCommand("kc redeem all");
+        String said = drain(bob);
+        assertTrue(said.contains("2x diamond from Alice"), said);
+        assertTrue(said.contains("cake from Carol"), said);
+    }
+
+    @Test
+    void anonymousModeHidesSenders() {
+        plugin.getConfig().set("reveal-senders", false);
+        bob.performCommand("kc redeem all");
+        String said = drain(bob);
+        assertTrue(said.contains("2x diamond"), said);
+        assertFalse(said.contains("Alice"), said);
+        assertFalse(said.contains("Carol"), said);
+    }
+
+    @Test
+    void crateMenuOffFallsBackToRedeemAll() {
+        plugin.getConfig().set("crate-menu", false);
+        bob.performCommand("kc redeem");
+        assertEquals(2, count(Material.DIAMOND));
+        assertEquals(0, pending());
+    }
+
+    @Test
     void redeemIsLockedOutsideTheWindow() {
         phase(Phase.REVEAL);
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
         assertTrue(drain(bob).contains("can only be redeemed during the redemption period"));
         assertEquals(2, pending());
 
         phase(Phase.ENDED);
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
         assertEquals(0, count(Material.DIAMOND));
     }
 
@@ -74,7 +100,7 @@ class RedeemCommandTest extends KringleTestBase {
         for (int slot = 0; slot < 36; slot++) {
             bob.getInventory().setItem(slot, new ItemStack(Material.STONE, 64));
         }
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
         assertTrue(drain(bob).contains("enough inventory space"));
         assertEquals(2, pending());
     }
@@ -84,7 +110,7 @@ class RedeemCommandTest extends KringleTestBase {
         FakeEconomy economy = attachEconomy();
         assertTrue(gifts.saveCurrencyGift(bob.getUniqueId().toString(), "Alice", 12.5));
 
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
 
         String said = drain(bob);
         assertTrue(said.contains("totalling 12.50 coins"), said);
@@ -99,14 +125,14 @@ class RedeemCommandTest extends KringleTestBase {
         economy.failDeposits = true;
         assertTrue(gifts.saveCurrencyGift(bob.getUniqueId().toString(), "Alice", 10));
 
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
 
         assertTrue(drain(bob).contains("error occurred while redeeming your currency"));
         assertEquals(0, count(Material.DIAMOND));
         assertEquals(3, pending(), "items and currency all restored for a retry");
 
         economy.failDeposits = false;
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
         assertEquals(10, economy.balance(bob));
         assertEquals(2, count(Material.DIAMOND));
     }
@@ -114,7 +140,7 @@ class RedeemCommandTest extends KringleTestBase {
     @Test
     void currencyWithoutAnEconomyIsHeldBack() {
         assertTrue(gifts.saveCurrencyGift(bob.getUniqueId().toString(), "Alice", 10));
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
         assertTrue(drain(bob).contains("Currency gifts are unavailable"));
         assertEquals(0, count(Material.DIAMOND));
         assertEquals(3, pending());
@@ -128,14 +154,14 @@ class RedeemCommandTest extends KringleTestBase {
     void failedSaveHandsOutNothing() {
         breakSaves();
 
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
 
         assertTrue(drain(bob).contains("error occurred while redeeming your gifts"));
         assertEquals(0, count(Material.DIAMOND));
         assertEquals(2, pending());
 
         repairSaves();
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
         assertEquals(2, count(Material.DIAMOND));
         assertEquals(0, pending());
     }
@@ -149,7 +175,7 @@ class RedeemCommandTest extends KringleTestBase {
         stored.add("garbage line");
         plugin.getGiftStore().set(path, stored);
 
-        bob.performCommand("kc redeem");
+        bob.performCommand("kc redeem all");
 
         assertTrue(drain(bob).contains("All your gifts have been redeemed"));
         assertEquals(2, count(Material.DIAMOND));

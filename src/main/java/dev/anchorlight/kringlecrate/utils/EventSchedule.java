@@ -101,6 +101,42 @@ public final class EventSchedule {
         return !Instant.now().isBefore(redemption.start());
     }
 
+    /** The event's current stage, as one value, for status output and login reminders. */
+    public enum Stage {
+        /** config.yml dates are missing or unreadable; behaves like sign-ups (fail closed). */
+        UNSCHEDULED("not scheduled"),
+        SIGNUP("sign-ups"),
+        GIFTING("gifting"),
+        REDEMPTION("redemption"),
+        ENDED("ended");
+
+        private final String label;
+
+        Stage(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
+
+    public Stage stage() {
+        EventWindow reveal = revealWindow();
+        EventWindow redemption = redemptionWindow();
+        if (!valid(reveal, redemption)) {
+            return Stage.UNSCHEDULED;
+        }
+        Instant now = Instant.now();
+        if (now.isBefore(reveal.start())) {
+            return Stage.SIGNUP;
+        }
+        if (now.isBefore(redemption.start())) {
+            return Stage.GIFTING;
+        }
+        return now.isAfter(redemption.end()) ? Stage.ENDED : Stage.REDEMPTION;
+    }
+
     /**
      * Shown in place of a date while the schedule is invalid. EventWindow invents "now" for a value
      * it cannot read, so formatting it would tell players the event opens at the current moment.

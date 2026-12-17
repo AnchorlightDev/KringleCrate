@@ -9,14 +9,19 @@ preserves item metadata such as enchantments, names, and lore.
 ## Features
 
 - **Opt-in event flow** with join, reveal, submit, and redeem stages.
-- **Recipient assignment** for every participant.
+- **Recipient assignment** for every participant, as one loop so nobody draws themselves.
 - **Wishlist management** so Santas can pick the perfect present.
 - **Item + Vault currency gifts** with metadata retention.
-- **Redemption window** that keeps delivery fair and predictable.
+- **Crate opening**: `/kc redeem` opens a menu of wrapped presents, unwrapped one click at a time with sound and
+  particles, each showing who it is from (or kept anonymous).
+- **Login reminders** that tell participants their next step: fill in a wishlist, send a gift, or open their gifts.
+- **Admin tools**: event status, wishlist lookup, config reload, and a full reset for next year.
+- **Crash-safe storage**: a gift is only taken from the giver once it is saved, and only handed to the recipient once it
+  has been removed from storage, so nothing is lost or duplicated if a save fails.
 
 ## Requirements
 
-- Spigot/Paper server compatible with the plugin build.
+- A Paper server compatible with the plugin build.
 - Vault (only required if you want currency gifts enabled).
 - An economy plugin supported by Vault (for currency gifts).
 
@@ -25,55 +30,90 @@ preserves item metadata such as enchantments, names, and lore.
 1. Drop the plugin jar into your server's `plugins/` folder.
 2. Start the server once to generate `config.yml`.
 3. Configure event dates/timezone (see below).
-4. Restart the server or reload the plugin.
+4. Run `/kc reload` (or restart the server).
 
 ## Configuration
 
-All event dates are ISO-local timestamps (no zone offset). The `event-timezone` is applied to interpret those dates.
-
 ### `config.yml`
 ```yaml
-redemption-start: "2024-12-25T00:00:00"
-redemption-end: "2025-01-01T23:59:59"
-reveal-date: "2024-12-20T00:00:00"
+# All event dates are ISO-local timestamps (no zone offset); event-timezone interprets them.
+reveal-date: "2026-12-20T00:00:00"
+redemption-start: "2026-12-25T00:00:00"
+redemption-end: "2027-01-01T23:59:59"
 event-timezone: "Australia/Sydney"
+
+# Remind participants on login of their next step.
+login-reminders: true
+
+# Show who each gift is from when it is opened. Set to false to keep Secret Santas anonymous.
+reveal-senders: true
+
+# /kc redeem opens the crate menu. Set to false to hand everything over at once (same as /kc redeem all).
+crate-menu: true
+crate:
+  present-item: RED_SHULKER_BOX   # item shown for each wrapped present
+  effects: true                   # sound and particles on unwrap
 ```
+
+Keep the quotes around the dates. Options added in later versions are on by default even if they are missing from an
+older `config.yml`.
+
+### Event stages
+
+| Stage | When | What players can do |
+| --- | --- | --- |
+| Sign-ups | before `reveal-date` | `/kc join`, edit wishlists |
+| Gifting | `reveal-date` to `redemption-start` | `/kc reveal`, `/kc submit` (sign-ups are closed) |
+| Redemption | `redemption-start` to `redemption-end` | `/kc redeem` |
+| Ended | after `redemption-end` | nothing until `/kc reset` |
+
+If a date is missing or unreadable, or `redemption-end` is not after `redemption-start`, the event stays in sign-ups
+(nothing opens early) and date messages show "not scheduled yet".
 
 ### Timezone behavior
 
-All event dates (reveal, redemption start/end, and the join/submit/redeem windows derived from them) are interpreted in
-the configured `event-timezone`. If the field is missing or invalid, KringleCrate defaults to `Australia/Sydney`.
+All event dates are interpreted in the configured `event-timezone`. If the field is missing or invalid, the server's own
+timezone is used.
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
 | `/kc join` | Opt into the event and create a wishlist profile. |
-| `/kc reveal` | Reveal your recipient after the reveal date (or with override permission). |
+| `/kc wishlist <view\|add\|remove> [item]` | Manage your gift wishlist once joined. |
+| `/kc reveal` | Reveal your recipient after the reveal date. |
+| `/kc reveal wishlist` | See your recipient's wishlist. |
 | `/kc submit` | Submit the item in your main hand to your recipient. |
 | `/kc submit currency <amount>` | Send Vault currency instead of an item. |
-| `/kc wishlist <view|add|remove>` | Manage your gift wishlist once joined. |
-| `/kc redeem` | Redeem stored gifts during the redemption period. |
+| `/kc redeem` | Open your crate of gifts during the redemption period. |
+| `/kc redeem all` | Take every gift at once, without the crate menu. |
+| `/kc status` | Admin: stage, participants, who has and has not given, and gifts waiting to be redeemed. |
+| `/kc wishlist view <player>` | Admin: see any participant's wishlist. |
+| `/kc reload` | Admin: reload `config.yml` and `messages.yml`. |
 | `/kc reset confirm` | Admin: clear all event data (participants, assignments, wishlists, gifts) to start a new event. |
+
+Admin commands except the wishlist lookup also work from the console.
 
 ## Permissions
 
 | Permission | Description |
 | --- | --- |
-| `kringlecrate.override` | Admin: bypass the reveal/redemption date gates (reveal, join, submit) and run `/kc reset`. |
-| `kringlecrate.redeem` | Use the redeem command (enabled for players by default). |
+| `kringlecrate.override` | Admin: bypass the date gates (join, reveal, submit) and use the admin commands. Default: op. |
+| `kringlecrate.redeem` | Use the redeem command. Default: everyone. |
 
 ## How It Works
 
-1. Players run `/kc join` to participate.
-2. The plugin assigns a random recipient to each participant.
-3. Participants add wishes with `/kc wishlist add <item>`.
-4. Santas submit gifts using `/kc submit` (items) or `/kc submit currency <amount>` (Vault currency) before the
-   redemption period begins.
-5. On the reveal date, players use `/kc reveal` to see their assigned recipient.
-6. Gifts can be redeemed using `/kc redeem` during the redemption period.
+1. During sign-ups, players run `/kc join` and add wishes with `/kc wishlist add <item>`.
+2. On the reveal date sign-ups close, and the first `/kc reveal` or `/kc submit` pairs everyone up at random.
+3. Players use `/kc reveal` to see their recipient and `/kc reveal wishlist` to see what they want.
+4. Santas submit gifts with `/kc submit` (held item) or `/kc submit currency <amount>` until redemption starts.
+5. During the redemption period, players open their gifts with `/kc redeem`.
+6. After the event, an admin runs `/kc reset confirm` to start fresh next year.
 
 ## Notes
 
-- If Vault or an economy plugin is missing, currency gifts are unavailable but item gifts still work.
-- Date messages shown to players include the configured timezone for clarity.
+- If Vault or an economy plugin is missing, currency gifts are unavailable but item gifts still work. An economy
+  plugin that loads after KringleCrate is picked up automatically.
+- Event data lives in `plugins/KringleCrate/gifts.yml`. If that file is damaged, KringleCrate refuses to start rather
+  than overwrite it; fix or restore the file and restart.
+- All player-facing text is in `messages.yml` (MiniMessage format).

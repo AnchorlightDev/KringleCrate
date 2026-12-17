@@ -93,7 +93,7 @@ public class SubmitCommand implements SubCommand {
 
         boolean saved;
         try {
-            saved = plugin.getGiftManager().saveGiftSubmission(assignedPlayer, player.getName(), itemInHand);
+            saved = plugin.getGiftManager().saveGiftSubmission(assignedPlayer, player.getName(), player.getUniqueId(), itemInHand);
         } catch (Exception e) {
             plugin.getLogger().severe("[KringleCrate] Failed to save item gift for recipient "
                     + assignedPlayer + ": " + e.getMessage());
@@ -164,7 +164,7 @@ public class SubmitCommand implements SubCommand {
 
         boolean saved;
         try {
-            saved = plugin.getGiftManager().saveCurrencyGift(assignedPlayer, player.getName(), amount);
+            saved = plugin.getGiftManager().saveCurrencyGift(assignedPlayer, player.getName(), player.getUniqueId(), amount);
         } catch (Exception e) {
             plugin.getLogger().severe("[KringleCrate] Failed to save currency gift for recipient "
                     + assignedPlayer + ": " + e.getMessage());

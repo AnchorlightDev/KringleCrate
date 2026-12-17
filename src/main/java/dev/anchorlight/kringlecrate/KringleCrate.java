@@ -3,7 +3,11 @@ package dev.anchorlight.kringlecrate;
 import dev.anchorlight.kringlecrate.commands.JoinCommand;
 import dev.anchorlight.kringlecrate.commands.KcCommand;
 import dev.anchorlight.kringlecrate.commands.RedeemCommand;
+import dev.anchorlight.kringlecrate.commands.ReloadCommand;
 import dev.anchorlight.kringlecrate.commands.ResetCommand;
+import dev.anchorlight.kringlecrate.commands.StatusCommand;
+import dev.anchorlight.kringlecrate.listeners.CrateMenu;
+import dev.anchorlight.kringlecrate.listeners.LoginReminderListener;
 import dev.anchorlight.kringlecrate.commands.RevealCommand;
 import dev.anchorlight.kringlecrate.commands.SubmitCommand;
 import dev.anchorlight.kringlecrate.commands.WishlistCommand;
@@ -36,6 +40,7 @@ public class KringleCrate extends JavaPlugin {
 
     private MessageService messages;
     private EventSchedule schedule;
+    private CrateMenu crateMenu;
 
     @Override
     public void onEnable() {
@@ -74,6 +79,10 @@ public class KringleCrate extends JavaPlugin {
                 }
             });
         }
+
+        crateMenu = new CrateMenu(this);
+        getServer().getPluginManager().registerEvents(crateMenu, this);
+        getServer().getPluginManager().registerEvents(new LoginReminderListener(this), this);
 
         registerCommands();
     }
@@ -130,6 +139,8 @@ public class KringleCrate extends JavaPlugin {
         router.register(new RedeemCommand(this));
         router.register(new ResetCommand(this));
         router.register(new WishlistCommand(this));
+        router.register(new StatusCommand(this));
+        router.register(new ReloadCommand(this));
 
         KcCommand executor = new KcCommand(router);
         PluginCommand kc = getCommand("kc");
@@ -147,6 +158,10 @@ public class KringleCrate extends JavaPlugin {
 
     public EventSchedule getSchedule() {
         return schedule;
+    }
+
+    public CrateMenu getCrateMenu() {
+        return crateMenu;
     }
 
     public YamlStore getGiftStore() {

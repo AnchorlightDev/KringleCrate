@@ -2,6 +2,7 @@ package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
 import dev.anchorlight.stonelib.economy.EconomyService;
+import dev.anchorlight.kringlecrate.utils.Display;
 import dev.anchorlight.kringlecrate.utils.GiftManager;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.message.MessageService;
@@ -65,6 +66,14 @@ public class RedeemCommand implements SubCommand {
             return;
         }
 
+        // Default: the crate menu, one present at a time. "/kc redeem all" (or crate-menu: false)
+        // hands everything over at once.
+        boolean all = args.length > 0 && args[0].equalsIgnoreCase("all");
+        if (!all && plugin.getConfig().getBoolean("crate-menu", true)) {
+            plugin.getCrateMenu().open(player, giftRecords);
+            return;
+        }
+
         List<ItemStack> itemGifts = giftRecords.stream()
                 .filter(record -> record.getType() == GiftManager.GiftType.ITEM)
                 .map(GiftManager.GiftRecord::getItem)
@@ -122,12 +131,37 @@ public class RedeemCommand implements SubCommand {
                     + "; dropped " + overflow.size() + " gift stack(s) at their location.");
         }
 
+        boolean revealSenders = plugin.getConfig().getBoolean("reveal-senders", true);
+        for (GiftManager.GiftRecord gift : giftRecords) {
+            String what = gift.getType() == GiftManager.GiftType.ITEM
+                    ? Display.itemWithAmount(gift.getItem())
+                    : economyService.format(gift.getCurrencyAmount());
+            if (revealSenders) {
+                messages.send(player, "redeem.gift-from", what, gift.getSender());
+            } else {
+                messages.send(player, "redeem.gift", what);
+            }
+        }
+
         if (hasCurrency) {
             messages.send(player, "redeem.currency-received", economyService.format(totalCurrency));
         }
 
         messages.send(player, "redeem.success");
         plugin.getLogger().info("[REDEEM] Successfully redeemed gifts for player UUID: " + playerUUID);
+    }
+
+    @Override
+    public String getUsage() {
+        return "/kc redeem [all]";
+    }
+
+    @Override
+    public List<String> tabComplete(CommandSender sender, String[] args) {
+        if (args.length == 1) {
+            return Tab.filter(List.of("all"), args[0]);
+        }
+        return List.of();
     }
 
     private int countFreeInventorySlots(Player player) {

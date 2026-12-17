@@ -4,3 +4,19 @@ reveal-date: "2026-12-20T00:00:00"
 redemption-start: "2026-12-25T00:00:00"
 redemption-end: "2027-01-01T23:59:59"
 event-timezone: "Australia/Sydney"
+
+# Remind participants on login of their next step: add to their wishlist (sign-ups), send a gift
+# (gifting), or open their gifts (redemption).
+login-reminders: true
+
+# Show who each gift is from when it is opened. Set to false to keep Secret Santas anonymous.
+reveal-senders: true
+
+# /kc redeem opens a crate menu where gifts are unwrapped one click at a time.
+# Set to false to hand everything over at once instead (always available as /kc redeem all).
+crate-menu: true
+crate:
+  # Item shown for each wrapped present in the menu (any Minecraft item name).
+  present-item: RED_SHULKER_BOX
+  # Sound and particles when a present is unwrapped.
+  effects: true

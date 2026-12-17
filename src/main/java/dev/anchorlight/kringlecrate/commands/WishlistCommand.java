@@ -8,6 +8,9 @@ import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import dev.anchorlight.kringlecrate.utils.Display;
+
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -27,7 +30,7 @@ public class WishlistCommand implements SubCommand {
 
     @Override
     public String getUsage() {
-        return "/kc wishlist <view|add|remove> [item]";
+        return "/kc wishlist <view [player]|add|remove> [item]";
     }
 
     @Override
@@ -47,6 +50,13 @@ public class WishlistCommand implements SubCommand {
         ParticipantManager participantManager = plugin.getParticipantManager();
         WishlistManager wishlistManager = plugin.getWishlistManager();
         UUID playerUUID = player.getUniqueId();
+
+        // Admin lookup of someone else's list. Checked before the join check: admins need not be
+        // taking part to moderate wishlists.
+        if (args.length >= 2 && args[0].equalsIgnoreCase("view")) {
+            viewOther(player, args[1]);
+            return;
+        }
 
         if (!participantManager.getParticipants().contains(playerUUID.toString())) {
             messages.send(player, "wishlist.not-joined");
@@ -80,7 +90,60 @@ public class WishlistCommand implements SubCommand {
         if (args.length == 2 && args[0].equalsIgnoreCase("remove") && sender instanceof Player player) {
             return Tab.filter(plugin.getWishlistManager().getWishlist(player.getUniqueId()), args[1]);
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("view") && sender.hasPermission(ADMIN_PERMISSION)) {
+            List<String> names = new ArrayList<>();
+            for (String id : plugin.getParticipantManager().getParticipants()) {
+                UUID uuid = parse(id);
+                if (uuid != null) {
+                    names.add(Display.playerName(uuid));
+                }
+            }
+            return Tab.filter(names, args[1]);
+        }
         return List.of();
+    }
+
+    private static final String ADMIN_PERMISSION = "kringlecrate.override";
+
+    /** Admin-only: show a participant's wishlist by name. Only participants can be looked up. */
+    private void viewOther(Player viewer, String name) {
+        MessageService messages = plugin.getMessages();
+        if (!viewer.hasPermission(ADMIN_PERMISSION)) {
+            messages.send(viewer, "no-permission");
+            return;
+        }
+
+        UUID target = null;
+        for (String id : plugin.getParticipantManager().getParticipants()) {
+            UUID uuid = parse(id);
+            if (uuid != null && Display.playerName(uuid).equalsIgnoreCase(name)) {
+                target = uuid;
+                break;
+            }
+        }
+        if (target == null) {
+            messages.send(viewer, "wishlist.player-not-found", name);
+            return;
+        }
+
+        String targetName = Display.playerName(target);
+        List<String> wishlist = plugin.getWishlistManager().getWishlist(target);
+        if (wishlist.isEmpty()) {
+            messages.send(viewer, "reveal.wishlist-empty", targetName);
+            return;
+        }
+        messages.send(viewer, "reveal.wishlist-header", targetName);
+        for (String entry : wishlist) {
+            messages.send(viewer, "reveal.wishlist-entry", entry);
+        }
+    }
+
+    private static UUID parse(String id) {
+        try {
+            return UUID.fromString(id);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private void handleAdd(Player player, UUID playerUUID, String[] args) {
