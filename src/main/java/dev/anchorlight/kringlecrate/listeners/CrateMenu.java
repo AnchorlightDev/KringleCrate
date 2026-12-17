@@ -41,6 +41,7 @@ public class CrateMenu implements Listener {
 
     /** A double chest. More gifts than this are shown in a fresh crate once these are opened. */
     static final int MAX_SLOTS = 54;
+    private static final int ROW = 9;
 
     private final KringleCrate plugin;
 
@@ -68,10 +69,12 @@ public class CrateMenu implements Listener {
         }
     }
 
+    /** Opens a crate showing up to {@link #MAX_SLOTS} of {@code gifts} as wrapped presents. */
     public void open(Player player, List<GiftRecord> gifts) {
         MessageService messages = plugin.getMessages();
         int shown = Math.min(gifts.size(), MAX_SLOTS);
-        int size = Math.max(9, ((shown + 8) / 9) * 9);
+        // Chest menus come in whole rows of 9: round up, with at least one row.
+        int size = Math.max(ROW, ((shown + ROW - 1) / ROW) * ROW);
 
         Crate crate = new Crate(player.getUniqueId());
         crate.inventory = Bukkit.createInventory(crate, size,
@@ -131,6 +134,11 @@ public class CrateMenu implements Listener {
         }
     }
 
+    /**
+     * Opens one present: checks it can be delivered, removes it from gifts.yml (saving), then hands
+     * it over. Any failure before the removal leaves the present wrapped; a failed money deposit
+     * after it puts the gift back.
+     */
     void unwrap(Player player, Crate crate, int slot, GiftRecord gift) {
         MessageService messages = plugin.getMessages();
         GiftManager gifts = plugin.getGiftManager();
@@ -257,7 +265,7 @@ public class CrateMenu implements Listener {
         player.spawnParticle(Particle.HAPPY_VILLAGER, at, 20, 0.5, 0.5, 0.5);
     }
 
-    /** For tests and the redeem command: the crate the player is looking at, if any. */
+    /** The crate the player is looking at, or null. Used by the tests. */
     public static Crate openCrate(Player player) {
         Inventory top = topOf(player);
         return top != null && top.getHolder() instanceof Crate crate ? crate : null;

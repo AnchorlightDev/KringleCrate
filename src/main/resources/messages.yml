@@ -13,7 +13,6 @@ usage: "<red>Usage: /kc <{0}>"
 # ---- /kc join ----
 join:
   already: "<red>You have already joined the Secret Santa event!"
-  redemption-locked: "<red>You cannot join the Secret Santa event during the redemption period."
   reveal-closed: "<red>Sign-ups have closed for this year's Secret Santa: the reveal date has already passed."
   success: "<green>You have successfully joined the Secret Santa event! <aqua>Use /kc wishlist add [item] to share your wishes."
 

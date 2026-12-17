@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 
 import java.util.UUID;
 
+/** {@code /kc join}: adds the player to the event. Open until the reveal date. */
 public class JoinCommand implements SubCommand {
 
     private final KringleCrate plugin;
@@ -44,22 +45,17 @@ public class JoinCommand implements SubCommand {
             return;
         }
 
-        boolean override = player.hasPermission("kringlecrate.override");
+        boolean override = player.hasPermission(KringleCrate.ADMIN_PERMISSION);
 
+        // Sign-ups close at the reveal date (and so stay closed through redemption and after), so
+        // the pairings cover a fixed set of players. A late joiner would have no recipient and no
+        // Santa.
         if (!override && plugin.getSchedule().isRevealDay()) {
-            // Roster closes at the reveal date so assignments cover a fixed set of
-            // players; a late joiner would otherwise have no recipient and no gifter.
             messages.send(player, "join.reveal-closed");
             return;
         }
 
-        if (!override && plugin.getSchedule().isInRedemptionPeriod()) {
-            messages.send(player, "join.redemption-locked");
-            plugin.getLogger().info("[JOIN] Join attempt inside redemption period by " + playerUUID + ".");
-            return;
-        }
-
-        if (override && plugin.getGiftStore().contains("assignments")) {
+        if (override && participantManager.hasAssignments()) {
             // An override join after pairings exist will not retroactively receive an
             // assignment; a /kc reset is needed to regenerate pairings for everyone.
             plugin.getLogger().warning("[JOIN] Override join by " + playerUUID

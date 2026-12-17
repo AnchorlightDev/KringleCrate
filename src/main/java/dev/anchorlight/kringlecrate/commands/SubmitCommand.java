@@ -1,17 +1,21 @@
 package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
-import dev.anchorlight.stonelib.economy.EconomyService;
+import dev.anchorlight.kringlecrate.utils.Display;
 import dev.anchorlight.stonelib.command.SubCommand;
+import dev.anchorlight.stonelib.economy.EconomyService;
 import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import java.util.List;
 
+/**
+ * {@code /kc submit} sends the stack in the player's main hand to their recipient, and
+ * {@code /kc submit currency <amount>} sends money. Open from the reveal date until redemption
+ * starts. Either way the gift is saved first, and the item or money is only kept if the save worked.
+ */
 public class SubmitCommand implements SubCommand {
 
     private final KringleCrate plugin;
@@ -45,7 +49,7 @@ public class SubmitCommand implements SubCommand {
         Player player = (Player) sender;
         MessageService messages = plugin.getMessages();
         String playerUUID = player.getUniqueId().toString();
-        boolean override = player.hasPermission("kringlecrate.override");
+        boolean override = player.hasPermission(KringleCrate.ADMIN_PERMISSION);
 
         if (!override && plugin.getSchedule().isBeforeRevealDate()) {
             messages.send(player, "submit.before-reveal", plugin.getSchedule().formattedRevealDate());
@@ -77,19 +81,28 @@ public class SubmitCommand implements SubCommand {
 
         if (args.length > 0 && args[0].equalsIgnoreCase("currency")) {
             handleCurrencySubmission(player, assignedPlayer, args);
-            return;
+        } else {
+            handleItemSubmission(player, assignedPlayer);
         }
+    }
 
+    @Override
+    public List<String> tabComplete(CommandSender sender, String[] args) {
+        if (args.length == 1) {
+            return Tab.filter(List.of("currency"), args[0]);
+        }
+        return List.of();
+    }
+
+    private void handleItemSubmission(Player player, String assignedPlayer) {
+        MessageService messages = plugin.getMessages();
         ItemStack itemInHand = player.getInventory().getItemInMainHand();
         if (itemInHand.getType().isAir()) {
             messages.send(player, "submit.need-item");
             return;
         }
 
-        ItemMeta meta = itemInHand.getItemMeta();
-        String itemDisplayName = (meta != null && meta.hasDisplayName())
-                ? PlainTextComponentSerializer.plainText().serialize(meta.displayName())
-                : itemInHand.getType().name().toLowerCase().replace('_', ' ');
+        String itemDisplayName = Display.itemName(itemInHand);
 
         boolean saved;
         try {
@@ -109,14 +122,6 @@ public class SubmitCommand implements SubCommand {
 
         messages.send(player, "submit.item-success", itemDisplayName);
         plugin.getLogger().info("Gift successfully submitted for recipient UUID: " + assignedPlayer);
-    }
-
-    @Override
-    public List<String> tabComplete(CommandSender sender, String[] args) {
-        if (args.length == 1) {
-            return Tab.filter(List.of("currency"), args[0]);
-        }
-        return List.of();
     }
 
     private void handleCurrencySubmission(Player player, String assignedPlayer, String[] args) {

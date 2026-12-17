@@ -5,18 +5,18 @@ import dev.anchorlight.kringlecrate.commands.KcCommand;
 import dev.anchorlight.kringlecrate.commands.RedeemCommand;
 import dev.anchorlight.kringlecrate.commands.ReloadCommand;
 import dev.anchorlight.kringlecrate.commands.ResetCommand;
-import dev.anchorlight.kringlecrate.commands.StatusCommand;
-import dev.anchorlight.kringlecrate.listeners.CrateMenu;
-import dev.anchorlight.kringlecrate.listeners.LoginReminderListener;
 import dev.anchorlight.kringlecrate.commands.RevealCommand;
+import dev.anchorlight.kringlecrate.commands.StatusCommand;
 import dev.anchorlight.kringlecrate.commands.SubmitCommand;
 import dev.anchorlight.kringlecrate.commands.WishlistCommand;
+import dev.anchorlight.kringlecrate.listeners.CrateMenu;
+import dev.anchorlight.kringlecrate.listeners.LoginReminderListener;
 import dev.anchorlight.kringlecrate.utils.*;
 import dev.anchorlight.stonelib.command.CommandRouter;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.economy.EconomyService;
-import dev.anchorlight.stonelib.yaml.YamlStore;
 import dev.anchorlight.stonelib.message.MessageService;
+import dev.anchorlight.stonelib.yaml.YamlStore;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -27,16 +27,29 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Collection;
 
+/**
+ * The plugin's entry point. Builds the managers that read and write gifts.yml, registers the
+ * {@code /kc} sub-commands and the listeners, and hands those pieces out through getters.
+ *
+ * <p>All event data (participants, pairings, wishlists, gifts) lives in one file, gifts.yml, held
+ * in memory by {@link YamlStore} and saved after every change.
+ */
 public class KringleCrate extends JavaPlugin {
 
     static final String GIFTS_FILE = "gifts.yml";
 
-    private YamlStore giftStore;
-    private static GiftManager giftManager;
-    private static ParticipantManager participantManager;
-    private static WishlistManager wishlistManager;
-    private static EconomyService economyService;
+    /**
+     * The admin permission. Its node is named "override" because it started out as a way past the
+     * event dates; it now also unlocks the admin commands.
+     */
+    public static final String ADMIN_PERMISSION = "kringlecrate.override";
 
+    private YamlStore giftStore;
+    // Static only because getGiftManager() is static (public API, so left as is).
+    private static GiftManager giftManager;
+    private ParticipantManager participantManager;
+    private WishlistManager wishlistManager;
+    private EconomyService economyService;
 
     private MessageService messages;
     private EventSchedule schedule;

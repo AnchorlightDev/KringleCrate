@@ -15,6 +15,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/**
+ * {@code /kc redeem} opens the crate menu (see {@link dev.anchorlight.kringlecrate.listeners.CrateMenu});
+ * {@code /kc redeem all}, or {@code crate-menu: false}, hands every gift over at once. Only works
+ * inside the redemption window, for admins too.
+ */
 public class RedeemCommand implements SubCommand {
 
     private final KringleCrate plugin;
@@ -31,6 +36,11 @@ public class RedeemCommand implements SubCommand {
     @Override
     public String getPermission() {
         return "kringlecrate.redeem";
+    }
+
+    @Override
+    public String getUsage() {
+        return "/kc redeem [all]";
     }
 
     @Override
@@ -68,11 +78,23 @@ public class RedeemCommand implements SubCommand {
 
         // Default: the crate menu, one present at a time. "/kc redeem all" (or crate-menu: false)
         // hands everything over at once.
-        boolean all = args.length > 0 && args[0].equalsIgnoreCase("all");
-        if (!all && plugin.getConfig().getBoolean("crate-menu", true)) {
+        boolean takeAll = args.length > 0 && args[0].equalsIgnoreCase("all");
+        if (!takeAll && plugin.getConfig().getBoolean("crate-menu", true)) {
             plugin.getCrateMenu().open(player, giftRecords);
             return;
         }
+
+        redeemAll(player, giftRecords);
+    }
+
+    /**
+     * Hands over every gift at once, all or nothing: if there isn't room for every item, or the
+     * money can't be paid, nothing is handed over and the gifts stay in gifts.yml.
+     */
+    private void redeemAll(Player player, List<GiftManager.GiftRecord> giftRecords) {
+        MessageService messages = plugin.getMessages();
+        GiftManager giftManager = plugin.getGiftManager();
+        UUID playerUUID = player.getUniqueId();
 
         List<ItemStack> itemGifts = giftRecords.stream()
                 .filter(record -> record.getType() == GiftManager.GiftType.ITEM)
@@ -149,11 +171,6 @@ public class RedeemCommand implements SubCommand {
 
         messages.send(player, "redeem.success");
         plugin.getLogger().info("[REDEEM] Successfully redeemed gifts for player UUID: " + playerUUID);
-    }
-
-    @Override
-    public String getUsage() {
-        return "/kc redeem [all]";
     }
 
     @Override

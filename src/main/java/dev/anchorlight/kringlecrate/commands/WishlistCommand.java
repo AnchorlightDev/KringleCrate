@@ -1,6 +1,7 @@
 package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
+import dev.anchorlight.kringlecrate.utils.Display;
 import dev.anchorlight.kringlecrate.utils.ParticipantManager;
 import dev.anchorlight.kringlecrate.utils.WishlistManager;
 import dev.anchorlight.stonelib.command.SubCommand;
@@ -8,13 +9,15 @@ import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import dev.anchorlight.kringlecrate.utils.Display;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * {@code /kc wishlist [view|add|remove]}: a participant's own list of gift ideas, editable at any
+ * stage. Admins can also run {@code /kc wishlist view <player>} to read anyone's.
+ */
 public class WishlistCommand implements SubCommand {
 
     private final KringleCrate plugin;
@@ -90,10 +93,10 @@ public class WishlistCommand implements SubCommand {
         if (args.length == 2 && args[0].equalsIgnoreCase("remove") && sender instanceof Player player) {
             return Tab.filter(plugin.getWishlistManager().getWishlist(player.getUniqueId()), args[1]);
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("view") && sender.hasPermission(ADMIN_PERMISSION)) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("view") && sender.hasPermission(KringleCrate.ADMIN_PERMISSION)) {
             List<String> names = new ArrayList<>();
             for (String id : plugin.getParticipantManager().getParticipants()) {
-                UUID uuid = parse(id);
+                UUID uuid = parseUuid(id);
                 if (uuid != null) {
                     names.add(Display.playerName(uuid));
                 }
@@ -103,19 +106,17 @@ public class WishlistCommand implements SubCommand {
         return List.of();
     }
 
-    private static final String ADMIN_PERMISSION = "kringlecrate.override";
-
     /** Admin-only: show a participant's wishlist by name. Only participants can be looked up. */
     private void viewOther(Player viewer, String name) {
         MessageService messages = plugin.getMessages();
-        if (!viewer.hasPermission(ADMIN_PERMISSION)) {
+        if (!viewer.hasPermission(KringleCrate.ADMIN_PERMISSION)) {
             messages.send(viewer, "no-permission");
             return;
         }
 
         UUID target = null;
         for (String id : plugin.getParticipantManager().getParticipants()) {
-            UUID uuid = parse(id);
+            UUID uuid = parseUuid(id);
             if (uuid != null && Display.playerName(uuid).equalsIgnoreCase(name)) {
                 target = uuid;
                 break;
@@ -138,7 +139,8 @@ public class WishlistCommand implements SubCommand {
         }
     }
 
-    private static UUID parse(String id) {
+    /** The UUID in {@code id}, or null if it is not one (a hand-edited gifts.yml). */
+    private static UUID parseUuid(String id) {
         try {
             return UUID.fromString(id);
         } catch (IllegalArgumentException e) {

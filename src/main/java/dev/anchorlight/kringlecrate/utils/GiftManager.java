@@ -7,7 +7,26 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.*;
 
+/**
+ * Gifts waiting to be opened, and who has sent one. Stored in gifts.yml as:
+ * <pre>
+ * gifts:
+ *   recipient-uuid:
+ *     - {type: ITEM, item: "base64...", sender: Steve, sender-uuid: ...}
+ *     - {type: CURRENCY, amount: 250.0, sender: Alex, sender-uuid: ...}
+ * givers: [uuid, uuid, ...]
+ * </pre>
+ *
+ * <p>The one rule every method here keeps: nothing changes hands unless gifts.yml was saved first.
+ * A gift is saved before the item or money is taken from its Santa, and removed and saved before it
+ * is handed to its recipient. Every method that saves returns whether the save worked, so callers
+ * know whether to go ahead.
+ */
 public class GiftManager {
+
+    /** Everyone who has had a gift accepted. Kept after redemption, unlike the gifts themselves. */
+    private static final String GIVERS = "givers";
+
     private final KringleCrate plugin;
 
     public GiftManager(KringleCrate plugin) {
@@ -17,8 +36,6 @@ public class GiftManager {
     private YamlStore store() {
         return plugin.getGiftStore();
     }
-
-    private static final String GIVERS = "givers";
 
     private static String path(UUID recipientUUID) {
         return "gifts." + recipientUUID;
@@ -244,10 +261,15 @@ public class GiftManager {
         return raw == null ? List.of() : raw;
     }
 
-    /** Reads one stored entry, or returns null when it cannot be turned into a gift. */
-    private GiftRecord parse(UUID recipientUUID, Object entry, boolean log) {
+    /**
+     * Reads one stored entry, or returns null when it cannot be turned into a gift.
+     *
+     * @param logProblems whether to log why an entry could not be read (off for a second read of
+     *                    the same entries, so each problem is logged once)
+     */
+    private GiftRecord parse(UUID recipientUUID, Object entry, boolean logProblems) {
         if (!(entry instanceof Map<?, ?> giftData)) {
-            if (log) {
+            if (logProblems) {
                 plugin.getLogger().warning("[KringleCrate] Unexpected gift entry for recipient " + recipientUUID + ": " + entry);
             }
             return null;
@@ -259,7 +281,7 @@ public class GiftManager {
         try {
             type = GiftType.valueOf(typeValue.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ignored) {
-            if (log) {
+            if (logProblems) {
                 plugin.getLogger().warning("[KringleCrate] Unknown gift type '" + typeValue + "' for recipient " + recipientUUID);
             }
         }
@@ -272,7 +294,7 @@ public class GiftManager {
             if (amountObj instanceof Number number && Double.isFinite(number.doubleValue()) && number.doubleValue() > 0) {
                 return GiftRecord.currency(number.doubleValue(), sender);
             }
-            if (log) {
+            if (logProblems) {
                 plugin.getLogger().warning("[KringleCrate] Invalid currency data for recipient " + recipientUUID);
             }
             return null;
@@ -284,7 +306,7 @@ public class GiftManager {
             try {
                 gift = ItemCodec.decode(encoded);
             } catch (IllegalArgumentException e) {
-                if (log) {
+                if (logProblems) {
                     plugin.getLogger().warning("[KringleCrate] Could not decode stored gift item for recipient "
                             + recipientUUID + ": " + e.getMessage());
                 }
@@ -294,7 +316,7 @@ public class GiftManager {
             gift = legacy;
         }
         if (gift == null || gift.getType().isAir()) {
-            if (log) {
+            if (logProblems) {
                 plugin.getLogger().warning("[KringleCrate] Unexpected item format for recipient UUID: " + recipientUUID);
             }
             return null;

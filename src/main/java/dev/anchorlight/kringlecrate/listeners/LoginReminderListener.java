@@ -2,6 +2,7 @@ package dev.anchorlight.kringlecrate.listeners;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
 import dev.anchorlight.kringlecrate.utils.EventSchedule;
+import dev.anchorlight.kringlecrate.utils.ParticipantManager;
 import dev.anchorlight.stonelib.message.MessageService;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -56,9 +57,9 @@ public class LoginReminderListener implements Listener {
             }
             case GIFTING -> {
                 // Only promise a recipient if one exists (or can be generated on reveal).
-                boolean paired = plugin.getParticipantManager().getAssignedPlayer(id.toString()) != null;
-                boolean canPair = plugin.getParticipantManager().getParticipants().size() > 1
-                        && !plugin.getGiftStore().contains("assignments");
+                ParticipantManager participants = plugin.getParticipantManager();
+                boolean paired = participants.getAssignedPlayer(id.toString()) != null;
+                boolean canPair = participants.getParticipants().size() > 1 && !participants.hasAssignments();
                 if (!paired && !canPair) {
                     return;
                 }

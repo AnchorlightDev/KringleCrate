@@ -1,18 +1,21 @@
 package dev.anchorlight.kringlecrate.commands;
 
 import dev.anchorlight.kringlecrate.KringleCrate;
+import dev.anchorlight.kringlecrate.utils.Display;
 import dev.anchorlight.kringlecrate.utils.ParticipantManager;
 import dev.anchorlight.kringlecrate.utils.WishlistManager;
 import dev.anchorlight.stonelib.command.SubCommand;
 import dev.anchorlight.stonelib.message.MessageService;
-import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * {@code /kc reveal} shows who the player is buying for, pairing everyone up first if nobody has
+ * yet; {@code /kc reveal wishlist} shows that person's wishlist. Open from the reveal date.
+ */
 public class RevealCommand implements SubCommand {
 
     private final KringleCrate plugin;
@@ -46,7 +49,7 @@ public class RevealCommand implements SubCommand {
         Player player = (Player) sender;
         MessageService messages = plugin.getMessages();
 
-        if (!plugin.getSchedule().isRevealDay() && !player.hasPermission("kringlecrate.override")) {
+        if (!plugin.getSchedule().isRevealDay() && !player.hasPermission(KringleCrate.ADMIN_PERMISSION)) {
             messages.send(player, "reveal.not-reveal-day", plugin.getSchedule().formattedRevealDate());
             return;
         }
@@ -102,11 +105,7 @@ public class RevealCommand implements SubCommand {
             return;
         }
 
-        UUID recipientId = UUID.fromString(recipientUUID);
-        OfflinePlayer recipientPlayer = Bukkit.getOfflinePlayer(recipientId);
-        String recipientName = recipientPlayer.getName() != null ? recipientPlayer.getName() : "Unknown Player";
-
-        messages.send(player, "reveal.recipient", recipientName);
+        messages.send(player, "reveal.recipient", Display.playerName(UUID.fromString(recipientUUID)));
     }
 
     private void showRecipientWishlist(Player player) {
@@ -129,10 +128,8 @@ public class RevealCommand implements SubCommand {
         }
 
         UUID recipientId = UUID.fromString(recipientUUID);
-        OfflinePlayer recipientPlayer = Bukkit.getOfflinePlayer(recipientId);
         List<String> wishlist = wishlistManager.getWishlist(recipientId);
-
-        String recipientName = recipientPlayer.getName() != null ? recipientPlayer.getName() : "Unknown Player";
+        String recipientName = Display.playerName(recipientId);
         if (wishlist.isEmpty()) {
             messages.send(player, "reveal.wishlist-empty", recipientName);
             return;

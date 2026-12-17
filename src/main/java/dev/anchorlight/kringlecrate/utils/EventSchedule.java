@@ -23,8 +23,21 @@ import java.time.format.DateTimeFormatter;
  */
 public final class EventSchedule {
 
+    /** How dates are shown to players, for example "20 December 2026 00:00 AEDT". */
     private static final DateTimeFormatter DISPLAY = DateTimeFormatter.ofPattern("d MMMM yyyy HH:mm z");
+
+    /**
+     * Required by EventWindow, which invents an end this long after the start when it cannot read
+     * one. Such a window is marked invalid, and every method here treats an invalid window as "not
+     * scheduled", so this length never reaches a player.
+     */
     private static final Duration FALLBACK = Duration.ofDays(7);
+
+    /**
+     * Shown in place of a date while the schedule is invalid. EventWindow invents "now" for a value
+     * it cannot read, so formatting it would tell players the event opens at the current moment.
+     */
+    public static final String UNSET = "not scheduled yet";
 
     private final KringleCrate plugin;
 
@@ -121,6 +134,7 @@ public final class EventSchedule {
         }
     }
 
+    /** The stage the event is in right now, read fresh from config.yml. */
     public Stage stage() {
         EventWindow reveal = revealWindow();
         EventWindow redemption = redemptionWindow();
@@ -137,12 +151,7 @@ public final class EventSchedule {
         return now.isAfter(redemption.end()) ? Stage.ENDED : Stage.REDEMPTION;
     }
 
-    /**
-     * Shown in place of a date while the schedule is invalid. EventWindow invents "now" for a value
-     * it cannot read, so formatting it would tell players the event opens at the current moment.
-     */
-    public static final String UNSET = "not scheduled yet";
-
+    /** The reveal date for messages, or {@link #UNSET} while the schedule is invalid. */
     public String formattedRevealDate() {
         EventWindow reveal = revealWindow();
         if (!valid(reveal, redemptionWindow())) {
@@ -151,6 +160,7 @@ public final class EventSchedule {
         return DISPLAY.format(ZonedDateTime.ofInstant(reveal.start(), reveal.zone()));
     }
 
+    /** "start to end" for messages, or {@link #UNSET} while the schedule is invalid. */
     public String formattedRedemptionPeriod() {
         EventWindow redemption = redemptionWindow();
         if (!valid(revealWindow(), redemption)) {

@@ -24,7 +24,7 @@ public class ResetCommand implements SubCommand {
 
     @Override
     public String getPermission() {
-        return "kringlecrate.override";
+        return KringleCrate.ADMIN_PERMISSION;
     }
 
     @Override

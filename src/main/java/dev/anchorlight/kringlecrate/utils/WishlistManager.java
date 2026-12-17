@@ -8,6 +8,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Each participant's gift ideas, stored in gifts.yml under {@code wishlists.<uuid>} as a list of
+ * strings. Entries are compared ignoring case, so "Cake" and "cake" count as the same wish.
+ */
 public class WishlistManager {
 
     private final KringleCrate plugin;
@@ -34,6 +38,7 @@ public class WishlistManager {
         return Collections.unmodifiableList(new ArrayList<>(wishlist));
     }
 
+    /** Adds {@code wish}. False if it is blank or already on the list. */
     public boolean addItem(UUID playerUUID, String wish) {
         YamlStore store = store();
         List<String> wishlist = new ArrayList<>(store.getStringList(getWishlistPath(playerUUID)));
@@ -54,6 +59,7 @@ public class WishlistManager {
         return true;
     }
 
+    /** Removes every entry matching {@code wish}, ignoring case. False if none matched. */
     public boolean removeItem(UUID playerUUID, String wish) {
         YamlStore store = store();
         List<String> wishlist = new ArrayList<>(store.getStringList(getWishlistPath(playerUUID)));

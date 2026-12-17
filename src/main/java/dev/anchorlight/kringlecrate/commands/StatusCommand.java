@@ -32,7 +32,7 @@ public class StatusCommand implements SubCommand {
 
     @Override
     public String getPermission() {
-        return "kringlecrate.override";
+        return KringleCrate.ADMIN_PERMISSION;
     }
 
     @Override
@@ -52,7 +52,7 @@ public class StatusCommand implements SubCommand {
         GiftManager gifts = plugin.getGiftManager();
 
         List<String> ids = participants.getParticipants();
-        boolean paired = plugin.getGiftStore().contains("assignments");
+        boolean paired = participants.hasAssignments();
 
         List<String> notGiven = new ArrayList<>();
         int given = 0;

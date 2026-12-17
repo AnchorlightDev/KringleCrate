@@ -7,6 +7,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Who has joined and who is buying for whom. Stored in gifts.yml as:
+ * <pre>
+ * participants: [uuid, uuid, ...]
+ * assignments:
+ *   giver-uuid: recipient-uuid
+ * </pre>
+ */
 public class ParticipantManager {
     private final KringleCrate plugin;
 
@@ -52,6 +60,11 @@ public class ParticipantManager {
         }
     }
 
+    /** True once pairings have been generated for this event. */
+    public boolean hasAssignments() {
+        return store().contains("assignments");
+    }
+
     /** True when gifts.yml holds an assignment entry for the player, valid or not. */
     public boolean hasAssignmentEntry(String playerUUID) {
         return store().contains("assignments." + playerUUID);
@@ -62,7 +75,7 @@ public class ParticipantManager {
     // being a side effect of /kc reveal alone. Must be called on the main server thread: the
     // check-then-generate is only safe because command execution is single-threaded.
     public void ensureAssignments() {
-        if (!store().contains("assignments")) {
+        if (!hasAssignments()) {
             assignParticipants();
         }
     }
@@ -76,7 +89,8 @@ public class ParticipantManager {
             return;
         }
 
-        // Shuffle participants and assign them Secret Santa partners (a ring, so no self-assignment).
+        // Shuffle, then each player gives to the next one in the list, and the last gives to the
+        // first. That makes one loop: everyone gives once, receives once, and never draws themselves.
         Collections.shuffle(participants);
 
         for (int i = 0; i < participants.size(); i++) {

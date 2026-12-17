@@ -1,10 +1,11 @@
 # 🎄📦 KringleCrate
 
-## Overview
+**A Secret Santa gift exchange for your Paper Minecraft server.**
 
-KringleCrate is a Minecraft plugin designed to enable a Secret Santa gift exchange among players. It features an opt-in
-system, recipient assignments, wishlist management, item and currency gift submissions, and a redemption window that
-preserves item metadata such as enchantments, names, and lore.
+Players sign up and write a wishlist, KringleCrate pairs everyone up at random, each Santa sends a real item or some
+currency, and on Christmas Day everyone opens a crate of wrapped presents, one click at a time.
+
+Full documentation, including a player guide: [anchorlight.dev/docs/products/kringlecrate](https://anchorlight.dev/docs/products/kringlecrate)
 
 ## Features
 
@@ -21,16 +22,29 @@ preserves item metadata such as enchantments, names, and lore.
 
 ## Requirements
 
-- A Paper server compatible with the plugin build.
-- Vault (only required if you want currency gifts enabled).
-- An economy plugin supported by Vault (for currency gifts).
+- Paper 26.2, which runs on Java 25.
+- Optional: Vault and an economy plugin, for currency gifts. Item gifts work without them.
 
 ## Installation
 
-1. Drop the plugin jar into your server's `plugins/` folder.
-2. Start the server once to generate `config.yml`.
-3. Configure event dates/timezone (see below).
-4. Run `/kc reload` (or restart the server).
+1. Build the jar (below), or download a release from the
+   [releases page](https://github.com/AnchorlightDev/KringleCrate/releases) once 1.2.0 is published.
+2. Drop `kringlecrate-<version>.jar` into your server's `plugins/` folder.
+3. Start the server once to generate `config.yml`.
+4. Set the event dates and timezone (see below).
+5. Run `/kc reload`, then `/kc status` to check the stage.
+
+### Building from source
+
+You need JDK 25 and Maven 3.6 or newer.
+
+```bash
+git clone https://github.com/AnchorlightDev/KringleCrate.git
+cd KringleCrate
+mvn clean package
+```
+
+This runs the test suite and writes `target/kringlecrate-<version>.jar`.
 
 ## Configuration
 
@@ -65,10 +79,12 @@ older `config.yml`.
 | Sign-ups | before `reveal-date` | `/kc join`, edit wishlists |
 | Gifting | `reveal-date` to `redemption-start` | `/kc reveal`, `/kc submit` (sign-ups are closed) |
 | Redemption | `redemption-start` to `redemption-end` | `/kc redeem` |
-| Ended | after `redemption-end` | nothing until `/kc reset` |
+| Ended | after `redemption-end` | only wishlists, until `/kc reset` |
 
-If a date is missing or unreadable, or `redemption-end` is not after `redemption-start`, the event stays in sign-ups
-(nothing opens early) and date messages show "not scheduled yet".
+Wishlists can be edited at every stage once a player has joined.
+
+If a date is missing or unreadable, or the dates are out of order (each must be later than the one before), the event
+stays in sign-ups (nothing opens early) and date messages show "not scheduled yet".
 
 ### Timezone behavior
 
