@@ -2,16 +2,16 @@
 
 All notable changes to KringleCrate. Versions follow [semantic versioning](https://semver.org/).
 
-## 1.2.0 - 2026-12-17
+## 1.0.0 - 2026-12-17
 
 The biggest KringleCrate release yet: wishlists, currency gifts, a crate of wrapped presents to open on the day, admin tools, and storage that can't lose or double a gift.
 
 ### Upgrade notes
 
-- **Requires Paper 26.2 and Java 25.** Servers on older Minecraft versions should stay on 1.0.0.
+- **Requires Paper 26.2 and Java 25.** Servers on older Minecraft versions should stay on v0.0.1.
 - Every player-facing message can now be edited in a new `messages.yml` (MiniMessage format), created on first start.
 - New `config.yml` options (`login-reminders`, `reveal-senders`, `crate-menu`, `crate.*`) are on by default even if missing from an older file. Set the three event dates and `event-timezone` for this year.
-- Gifts stored by 1.0.0 still open after upgrading.
+- Gifts stored by v0.0.1 still open after upgrading.
 
 ### Added
 
