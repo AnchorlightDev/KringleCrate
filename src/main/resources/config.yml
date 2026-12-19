@@ -20,3 +20,19 @@ crate:
   present-item: RED_SHULKER_BOX
   # Sound and particles when a present is unwrapped.
   effects: true
+
+# Mob capture: sneak + right-click a mob with the capture item to turn it into a spawn egg that
+# preserves the mob's full state (name, health, tame status, colour, etc.). The egg can be submitted
+# as a gift with /kc submit and used by right-clicking to release the mob.
+mob-capture:
+  enabled: true
+  # The item a player must hold to capture a mob. Any Minecraft item name.
+  capture-item: LEAD
+  # Player must be sneaking (shift) to capture, so normal right-click keeps its vanilla behaviour.
+  require-sneak: true
+  # Entity types that cannot be captured. Case-insensitive Bukkit EntityType names.
+  blacklist:
+    - ENDER_DRAGON
+    - WITHER
+    - WARDEN
+    - ELDER_GUARDIAN
