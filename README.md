@@ -16,6 +16,9 @@ Full documentation, including a player guide: [anchorlight.dev/docs/products/kri
 - **Crate opening**: `/kc redeem` opens a menu of wrapped presents, unwrapped one click at a time with sound and
   particles, each showing who it is from (or kept anonymous).
 - **Login reminders** that tell participants their next step: fill in a wishlist, send a gift, or open their gifts.
+- **Mob capture**: sneak + right-click a mob with a lead to turn it into a spawn egg that preserves the mob's full state
+  (name, health, tame status, colour, etc.). The egg can be submitted as a gift with `/kc submit`, and the recipient
+  right-clicks it to release the original mob.
 - **Admin tools**: event status, wishlist lookup, config reload, and a full reset for next year.
 - **Crash-safe storage**: a gift is only taken from the giver once it is saved, and only handed to the recipient once it
   has been removed from storage, so nothing is lost or duplicated if a save fails.
@@ -67,6 +70,17 @@ crate-menu: true
 crate:
   present-item: RED_SHULKER_BOX   # item shown for each wrapped present
   effects: true                   # sound and particles on unwrap
+
+# Mob capture: sneak + right-click a mob with the capture item to get a spawn egg.
+mob-capture:
+  enabled: true
+  capture-item: LEAD              # item held to capture
+  require-sneak: true             # must be sneaking to capture (avoids blocking vanilla interactions)
+  blacklist:                      # entity types that cannot be captured
+    - ENDER_DRAGON
+    - WITHER
+    - WARDEN
+    - ELDER_GUARDIAN
 ```
 
 Keep the quotes around the dates. Options added in later versions are on by default even if they are missing from an
@@ -123,6 +137,7 @@ Admin commands except the wishlist lookup also work from the console.
 2. On the reveal date sign-ups close, and the first `/kc reveal` or `/kc submit` pairs everyone up at random.
 3. Players use `/kc reveal` to see their recipient and `/kc reveal wishlist` to see what they want.
 4. Santas submit gifts with `/kc submit` (held item) or `/kc submit currency <amount>` until redemption starts.
+   Mobs can be captured as spawn eggs (sneak + right-click with a lead) and submitted the same way.
 5. During the redemption period, players open their gifts with `/kc redeem`.
 6. After the event, an admin runs `/kc reset confirm` to start fresh next year.
 
