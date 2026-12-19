@@ -70,20 +70,25 @@ public class MobCaptureListener implements Listener {
             return;
         }
 
-        event.setCancelled(true);
-
         if (isBlacklisted(target.getType())) {
-            plugin.getMessages().send(player, "capture.blacklisted");
             return;
         }
 
         Material eggMaterial = spawnEggFor(target.getType());
         if (eggMaterial == null) {
-            plugin.getMessages().send(player, "capture.blacklisted");
             return;
         }
 
-        String snbt = target.createSnapshot().getAsString();
+        event.setCancelled(true);
+
+        String snbt;
+        try {
+            snbt = target.createSnapshot().getAsString();
+        } catch (Exception e) {
+            plugin.getLogger().warning("[KringleCrate] Could not snapshot mob: " + e.getMessage());
+            plugin.getMessages().send(player, "capture.blacklisted");
+            return;
+        }
 
         ItemStack egg = new ItemStack(eggMaterial);
         ItemMeta meta = egg.getItemMeta();
@@ -148,15 +153,19 @@ public class MobCaptureListener implements Listener {
         try {
             EntitySnapshot snapshot = Bukkit.getEntityFactory().createEntitySnapshot(snbt);
             Entity entity = snapshot.createEntity(spawnLocation);
-            entity.spawnAt(spawnLocation, CreatureSpawnEvent.SpawnReason.CUSTOM);
+            if (!entity.spawnAt(spawnLocation, CreatureSpawnEvent.SpawnReason.CUSTOM)) {
+                plugin.getMessages().send(player, "capture.spawn-failed");
+                return;
+            }
         } catch (Exception e) {
             plugin.getLogger().warning("[KringleCrate] Could not spawn captured mob: " + e.getMessage());
             plugin.getMessages().send(player, "capture.spawn-failed");
             return;
         }
 
-        if (item.getAmount() > 1) {
-            item.setAmount(item.getAmount() - 1);
+        ItemStack held = player.getInventory().getItemInMainHand();
+        if (held.getAmount() > 1) {
+            held.setAmount(held.getAmount() - 1);
         } else {
             player.getInventory().setItemInMainHand(null);
         }
