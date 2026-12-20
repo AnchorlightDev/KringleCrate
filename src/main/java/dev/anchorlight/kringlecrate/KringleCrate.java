@@ -1,13 +1,16 @@
 package dev.anchorlight.kringlecrate;
 
+import dev.anchorlight.kringlecrate.commands.GiftsCommand;
 import dev.anchorlight.kringlecrate.commands.JoinCommand;
 import dev.anchorlight.kringlecrate.commands.KcCommand;
+import dev.anchorlight.kringlecrate.commands.LeaveCommand;
 import dev.anchorlight.kringlecrate.commands.RedeemCommand;
 import dev.anchorlight.kringlecrate.commands.ReloadCommand;
 import dev.anchorlight.kringlecrate.commands.ResetCommand;
 import dev.anchorlight.kringlecrate.commands.RevealCommand;
 import dev.anchorlight.kringlecrate.commands.StatusCommand;
 import dev.anchorlight.kringlecrate.commands.SubmitCommand;
+import dev.anchorlight.kringlecrate.commands.UnsubmitCommand;
 import dev.anchorlight.kringlecrate.commands.WishlistCommand;
 import dev.anchorlight.kringlecrate.listeners.CrateMenu;
 import dev.anchorlight.kringlecrate.listeners.LoginReminderListener;
@@ -152,9 +155,12 @@ public class KringleCrate extends JavaPlugin {
         });
 
         router.register(new JoinCommand(this));
+        router.register(new LeaveCommand(this));
         router.register(new RevealCommand(this));
         router.register(new SubmitCommand(this));
+        router.register(new UnsubmitCommand(this));
         router.register(new RedeemCommand(this));
+        router.register(new GiftsCommand(this));
         router.register(new ResetCommand(this));
         router.register(new WishlistCommand(this));
         router.register(new StatusCommand(this));

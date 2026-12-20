@@ -110,11 +110,14 @@ timezone is used.
 | Command | Description |
 | --- | --- |
 | `/kc join` | Opt into the event and create a wishlist profile. |
+| `/kc leave` | Withdraw from the event (before pairings are generated). |
 | `/kc wishlist <view\|add\|remove> [item]` | Manage your gift wishlist once joined. |
 | `/kc reveal` | Reveal your recipient after the reveal date. |
 | `/kc reveal wishlist` | See your recipient's wishlist. |
 | `/kc submit` | Submit the item in your main hand to your recipient. |
 | `/kc submit currency <amount>` | Send Vault currency instead of an item. |
+| `/kc unsubmit` | Take back your most recently submitted gift. |
+| `/kc gifts` | View what you have submitted so far. |
 | `/kc redeem` | Open your crate of gifts during the redemption period. |
 | `/kc redeem all` | Take every gift at once, without the crate menu. |
 | `/kc status` | Admin: stage, participants, who has and has not given, and gifts waiting to be redeemed. |

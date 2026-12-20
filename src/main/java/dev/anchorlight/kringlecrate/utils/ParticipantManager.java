@@ -55,6 +55,28 @@ public class ParticipantManager {
     }
 
     /**
+     * Removes the player from the event.
+     *
+     * @return false if the save failed, in which case the player has not been removed
+     */
+    public boolean removeParticipant(UUID playerUUID) {
+        YamlStore store = store();
+        List<String> before = store.getStringList("participants");
+        List<String> participants = new ArrayList<>(before);
+        if (!participants.remove(playerUUID.toString())) {
+            return true;
+        }
+        store.set("participants", participants.isEmpty() ? null : participants);
+        if (!store.save()) {
+            store.set("participants", before);
+            plugin.getLogger().severe("Could not save " + playerUUID + " leaving the event; they were not removed.");
+            return false;
+        }
+        plugin.getLogger().info("Player " + playerUUID + " removed from the Secret Santa participants list.");
+        return true;
+    }
+
+    /**
      * The recipient's UUID string, or null when there is no assignment or the stored value is not a
      * valid UUID (a hand-edited or damaged gifts.yml). Callers parse the result with
      * {@code UUID.fromString}, so a bad value must stop here rather than throw in a command.

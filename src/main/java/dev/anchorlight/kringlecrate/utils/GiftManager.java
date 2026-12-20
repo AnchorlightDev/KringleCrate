@@ -46,6 +46,26 @@ public class GiftManager {
         return store().getStringList(GIVERS).contains(playerUUID.toString());
     }
 
+    /**
+     * Removes a player from the givers list and saves. Used by unsubmit when the sender's last
+     * gift has been taken back, so they appear as "not yet given" in status and get login reminders.
+     *
+     * @return true when the removal reached disk (or the player was not listed).
+     */
+    public boolean removeGiver(UUID giverId) {
+        List<String> givers = new ArrayList<>(store().getStringList(GIVERS));
+        if (!givers.remove(giverId.toString())) {
+            return true;
+        }
+        store().set(GIVERS, givers.isEmpty() ? null : givers);
+        if (store().save()) {
+            return true;
+        }
+        givers.add(giverId.toString());
+        store().set(GIVERS, givers);
+        return false;
+    }
+
     /** Readable gifts still waiting, per recipient, for every recipient that has any. */
     public Map<UUID, Integer> pendingCounts() {
         Map<UUID, Integer> counts = new LinkedHashMap<>();

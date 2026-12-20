@@ -30,6 +30,19 @@ reveal:
   wishlist-header: "<green>Wishlist for <gold>{0}</gold><green>:"
   wishlist-entry: "<gold> - <white>{0}"
 
+# ---- /kc leave ----
+leave:
+  not-joined: "<red>You are not part of the Secret Santa event."
+  too-late: "<red>You cannot leave after pairings have been generated. Contact an administrator."
+  success: "<green>You have left the Secret Santa event. Your wishlist has been cleared."
+
+# ---- /kc gifts ----
+gifts:
+  no-recipient: "<yellow>You do not have an assigned recipient yet."
+  none: "<yellow>You have not submitted any gifts yet. Use <gold>/kc submit</gold><yellow> to send one."
+  header: "<green>You have submitted <gold>{0}</gold> <green>gift(s):"
+  entry: "<gold> - <white>{0}"
+
 # ---- /kc submit ----
 submit:
   before-reveal: "<red>You cannot submit gifts before the reveal date: <gold>{0}</gold>"
@@ -45,6 +58,15 @@ submit:
   currency-insufficient: "<red>You do not have enough funds to send that amount."
   currency-withdraw-error: "<red>An error occurred while withdrawing your funds. Please try again later."
   currency-success: "<green>You have gifted <gold>{0}</gold><green> to your recipient!"
+
+# ---- /kc unsubmit ----
+unsubmit:
+  before-reveal: "<red>You cannot take back gifts before the reveal date: <gold>{0}</gold>"
+  redemption-started: "<red>You cannot take back gifts once the redemption period has started."
+  no-recipient: "<red>You do not have an assigned recipient!"
+  none: "<yellow>You have no submitted gifts to take back."
+  error: "<red>An error occurred while taking back your gift. Please try again later."
+  success: "<green>Your gift was returned: <aqua>{0}</aqua><green>."
 
 # ---- /kc redeem ----
 redeem:
