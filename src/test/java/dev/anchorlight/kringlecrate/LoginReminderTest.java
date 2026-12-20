@@ -7,6 +7,8 @@ import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -84,6 +86,24 @@ class LoginReminderTest extends KringleTestBase {
         PlayerMock bob = server.addPlayer("Bob");
         joinAll(Phase.ENDED, bob);
         assertEquals("", rejoin(bob));
+    }
+
+    @Test
+    void backfillFixesGiftsSubmittedWithoutGiversTracking() {
+        PlayerMock alice = server.addPlayer("Alice");
+        PlayerMock bob = server.addPlayer("Bob");
+        joinAll(Phase.REVEAL, alice, bob);
+
+        // Simulate a gift saved by the old 3-param overload (no sender UUID, no givers entry).
+        UUID recipientId = recipientOf(alice);
+        plugin.getGiftManager().saveGiftSubmission(recipientId.toString(), "Alice", new ItemStack(Material.DIAMOND));
+        assertTrue(!plugin.getGiftManager().hasGiven(alice.getUniqueId()),
+                "3-param overload should not add to givers list");
+
+        plugin.getGiftManager().backfillGivers();
+        assertTrue(plugin.getGiftManager().hasGiven(alice.getUniqueId()),
+                "backfill should match by sender name and add to givers list");
+        assertEquals("", rejoin(alice), "reminder should be silent after backfill");
     }
 
     @Test

@@ -98,6 +98,8 @@ public class KringleCrate extends JavaPlugin {
             });
         }
 
+        giftManager.backfillGivers();
+
         crateMenu = new CrateMenu(this);
         getServer().getPluginManager().registerEvents(crateMenu, this);
         getServer().getPluginManager().registerEvents(new LoginReminderListener(this), this);

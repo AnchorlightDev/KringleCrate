@@ -90,8 +90,8 @@ older `config.yml`.
 
 | Stage | When | What players can do |
 | --- | --- | --- |
-| Sign-ups | before `reveal-date` | `/kc join`, edit wishlists |
-| Gifting | `reveal-date` to `redemption-start` | `/kc reveal`, `/kc submit` (sign-ups are closed) |
+| Sign-ups | before `reveal-date` | `/kc join`, `/kc leave`, edit wishlists |
+| Gifting | `reveal-date` to `redemption-start` | `/kc reveal`, `/kc submit`, `/kc unsubmit`, `/kc gifts` (sign-ups are closed) |
 | Redemption | `redemption-start` to `redemption-end` | `/kc redeem` |
 | Ended | after `redemption-end` | only wishlists, until `/kc reset` |
 
@@ -131,7 +131,7 @@ Admin commands except the wishlist lookup also work from the console.
 
 | Permission | Description |
 | --- | --- |
-| `kringlecrate.override` | Admin: bypass the date gates (join, reveal, submit) and use the admin commands. Default: op. |
+| `kringlecrate.override` | Admin: bypass the date gates (join, reveal, submit, unsubmit) and use the admin commands. Default: op. |
 | `kringlecrate.redeem` | Use the redeem command. Default: everyone. |
 
 ## How It Works

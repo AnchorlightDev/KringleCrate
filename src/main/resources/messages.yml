@@ -7,7 +7,7 @@ prefix: ""
 # ---- Command router ----
 players-only: "<red>Only players can use this command."
 no-permission: "<red>You do not have permission to do that."
-unknown-subcommand: "<red>Unknown sub-command: <gold>{0}</gold>. Usage: /kc <join|reveal|submit|redeem|wishlist>"
+unknown-subcommand: "<red>Unknown sub-command: <gold>{0}</gold>. Usage: /kc <join|leave|reveal|submit|unsubmit|gifts|redeem|wishlist>"
 usage: "<red>Usage: /kc <{0}>"
 save-error: "<red>That could not be saved, so nothing has changed. Please tell an administrator."
 

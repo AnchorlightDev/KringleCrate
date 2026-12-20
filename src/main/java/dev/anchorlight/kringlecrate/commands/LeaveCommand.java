@@ -45,6 +45,7 @@ public class LeaveCommand implements SubCommand {
             return;
         }
 
+        // No clearWishlist() on WishlistManager; remove the key directly.
         plugin.getGiftStore().set("wishlists." + playerUUID, null);
         plugin.getGiftStore().save();
 

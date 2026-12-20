@@ -5,6 +5,8 @@ import dev.anchorlight.stonelib.storage.ItemCodec;
 import dev.anchorlight.stonelib.yaml.YamlStore;
 import org.bukkit.inventory.ItemStack;
 
+import org.bukkit.OfflinePlayer;
+
 import java.util.*;
 
 /**
@@ -64,6 +66,62 @@ public class GiftManager {
         givers.add(giverId.toString());
         store().set(GIVERS, givers);
         return false;
+    }
+
+    /**
+     * Rebuilds the givers list from gift records. Gifts submitted before the givers list existed
+     * have no entry; this scan adds any sender found in the records but missing from the list.
+     * Safe to call on every startup: it only saves when it finds something to add.
+     */
+    public void backfillGivers() {
+        List<String> givers = new ArrayList<>(store().getStringList(GIVERS));
+        int before = givers.size();
+
+        // Build a name-to-UUID lookup from participants, for old records without sender-uuid.
+        Map<String, String> nameToUUID = new HashMap<>();
+        for (String uuidStr : plugin.getParticipantManager().getParticipants()) {
+            try {
+                OfflinePlayer op = plugin.getServer().getOfflinePlayer(UUID.fromString(uuidStr));
+                String name = op.getName();
+                if (name != null) {
+                    nameToUUID.put(name.toLowerCase(Locale.ROOT), uuidStr);
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+
+        for (String recipientKey : store().keys("gifts")) {
+            try {
+                UUID.fromString(recipientKey);
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            for (Object entry : store().raw().getList("gifts." + recipientKey, List.of())) {
+                if (!(entry instanceof Map<?, ?> giftData)) continue;
+
+                // Prefer the UUID field added in 1.0.0; fall back to name matching.
+                Object senderUuid = giftData.get("sender-uuid");
+                String uuid = senderUuid != null ? String.valueOf(senderUuid) : null;
+                if (uuid == null) {
+                    Object senderName = giftData.get("sender");
+                    if (senderName != null) {
+                        uuid = nameToUUID.get(String.valueOf(senderName).toLowerCase(Locale.ROOT));
+                    }
+                }
+                if (uuid != null && !givers.contains(uuid)) {
+                    givers.add(uuid);
+                }
+            }
+        }
+
+        int added = givers.size() - before;
+        if (added > 0) {
+            store().set(GIVERS, givers);
+            if (store().save()) {
+                plugin.getLogger().info("[KringleCrate] Backfilled " + added
+                        + " missing giver(s) into the givers list from gift records.");
+            }
+        }
     }
 
     /** Readable gifts still waiting, per recipient, for every recipient that has any. */
