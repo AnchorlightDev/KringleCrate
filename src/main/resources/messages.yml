@@ -25,7 +25,7 @@ reveal:
   not-enough-participants: "<red>Not enough participants to assign a recipient!"
   no-recipient: "<red>No recipient assigned. Please contact an administrator."
   recipient: "<green>Your assigned recipient is: <gold>{0}</gold>"
-  recipient-hidden: "<green>Your recipient has been assigned! <gray><hover:show_text:'<gold>{0}'>[Hover to see]</hover>"
+  closed: "<red>Recipient details are no longer available once gift opening has started."
   wishlist-need-reveal: "<red>You must reveal your recipient before viewing their wishlist."
   wishlist-empty: "<aqua>{0} has not added any wishlist items yet."
   wishlist-header: "<green>Wishlist for <gold>{0}</gold><green>:"

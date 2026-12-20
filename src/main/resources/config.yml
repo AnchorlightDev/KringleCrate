@@ -9,10 +9,6 @@ event-timezone: "Australia/Sydney"
 # (gifting), or open their gifts (redemption).
 login-reminders: true
 
-# Hide the recipient's name behind a hover on /kc reveal. The player must hover over the
-# message to see who they are buying for, so a glance at their screen does not spoil it.
-hide-recipient-name: true
-
 # Show who each gift is from when it is opened. Set to false to keep Secret Santas anonymous.
 reveal-senders: true
 

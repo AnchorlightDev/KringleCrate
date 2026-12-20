@@ -62,9 +62,6 @@ event-timezone: "Australia/Sydney"
 # Remind participants on login of their next step.
 login-reminders: true
 
-# Hide the recipient's name behind a hover on /kc reveal (prevents shoulder-surfing).
-hide-recipient-name: true
-
 # Show who each gift is from when it is opened. Set to false to keep Secret Santas anonymous.
 reveal-senders: true
 

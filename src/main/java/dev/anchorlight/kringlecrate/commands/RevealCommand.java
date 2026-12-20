@@ -14,7 +14,8 @@ import java.util.UUID;
 
 /**
  * {@code /kc reveal} shows who the player is buying for, pairing everyone up first if nobody has
- * yet; {@code /kc reveal wishlist} shows that person's wishlist. Open from the reveal date.
+ * yet; {@code /kc reveal wishlist} shows that person's wishlist. Open from the reveal date until
+ * redemption starts, so the recipient's identity is no longer visible once gifts are being opened.
  */
 public class RevealCommand implements SubCommand {
 
@@ -49,8 +50,15 @@ public class RevealCommand implements SubCommand {
         Player player = (Player) sender;
         MessageService messages = plugin.getMessages();
 
-        if (!plugin.getSchedule().isRevealDay() && !player.hasPermission(KringleCrate.ADMIN_PERMISSION)) {
+        boolean override = player.hasPermission(KringleCrate.ADMIN_PERMISSION);
+
+        if (!override && !plugin.getSchedule().isRevealDay()) {
             messages.send(player, "reveal.not-reveal-day", plugin.getSchedule().formattedRevealDate());
+            return;
+        }
+
+        if (!override && plugin.getSchedule().hasRedemptionStarted()) {
+            messages.send(player, "reveal.closed");
             return;
         }
 
@@ -108,9 +116,7 @@ public class RevealCommand implements SubCommand {
             return;
         }
 
-        String messageKey = plugin.getConfig().getBoolean("hide-recipient-name", true)
-                ? "reveal.recipient-hidden" : "reveal.recipient";
-        messages.send(player, messageKey, Display.playerName(UUID.fromString(recipientUUID)));
+        messages.send(player, "reveal.recipient", Display.playerName(UUID.fromString(recipientUUID)));
     }
 
     private void showRecipientWishlist(Player player) {
