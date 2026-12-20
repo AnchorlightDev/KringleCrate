@@ -80,6 +80,7 @@ class SaveFailureTest extends KringleTestBase {
                 "unsaved pairings must not stay in memory, or a restart would silently change them");
 
         repairSaves();
+        plugin.getConfig().set("hide-recipient-name", false);
         alice.performCommand("kc reveal");
         assertTrue(drain(alice).contains("Your assigned recipient"));
         assertNotNull(recipientOf(alice));

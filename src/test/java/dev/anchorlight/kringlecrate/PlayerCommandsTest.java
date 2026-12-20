@@ -68,8 +68,20 @@ class PlayerCommandsTest extends KringleTestBase {
         PlayerMock alice = server.addPlayer("Alice");
         PlayerMock bob = server.addPlayer("Bob");
         joinAll(Phase.REVEAL, alice, bob);
+        plugin.getConfig().set("hide-recipient-name", false);
         alice.performCommand("kc reveal");
         assertTrue(drain(alice).contains("Your assigned recipient is: Bob"));
+    }
+
+    @Test
+    void revealHidesRecipientNameByDefault() {
+        PlayerMock alice = server.addPlayer("Alice");
+        PlayerMock bob = server.addPlayer("Bob");
+        joinAll(Phase.REVEAL, alice, bob);
+        alice.performCommand("kc reveal");
+        String output = drain(alice);
+        assertTrue(output.contains("Your recipient has been assigned"), output);
+        assertTrue(output.contains("Hover to see"), output);
     }
 
     @Test
@@ -143,6 +155,7 @@ class PlayerCommandsTest extends KringleTestBase {
         alice.performCommand("kc reveal wishlist");
         assertTrue(drain(alice).contains("No recipient assigned"), "not the misleading 'reveal first'");
 
+        plugin.getConfig().set("hide-recipient-name", false);
         bob.performCommand("kc reveal");
         assertTrue(drain(bob).contains("Your assigned recipient is: Alice"), "other pairings still work");
     }

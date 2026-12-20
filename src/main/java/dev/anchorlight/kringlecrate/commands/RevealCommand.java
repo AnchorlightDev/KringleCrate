@@ -108,7 +108,9 @@ public class RevealCommand implements SubCommand {
             return;
         }
 
-        messages.send(player, "reveal.recipient", Display.playerName(UUID.fromString(recipientUUID)));
+        String messageKey = plugin.getConfig().getBoolean("hide-recipient-name", true)
+                ? "reveal.recipient-hidden" : "reveal.recipient";
+        messages.send(player, messageKey, Display.playerName(UUID.fromString(recipientUUID)));
     }
 
     private void showRecipientWishlist(Player player) {
