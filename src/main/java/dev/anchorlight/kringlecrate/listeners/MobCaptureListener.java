@@ -78,15 +78,26 @@ public class MobCaptureListener implements Listener {
 
     @EventHandler
     public void onInteractEntity(PlayerInteractEntityEvent event) {
+        Player player = event.getPlayer();
+        Entity target = event.getRightClicked();
+
+        // Temporary debug logging for controller capture issues.
+        if (target instanceof LivingEntity && player.getInventory().getItemInMainHand().getType() == Material.LEAD) {
+            plugin.getLogger().info("[MOB-CAPTURE-DEBUG] " + player.getName()
+                    + " right-clicked " + target.getType()
+                    + " | hand=" + event.getHand()
+                    + " | sneaking=" + player.isSneaking()
+                    + " | enabled=" + plugin.getConfig().getBoolean("mob-capture.enabled", false)
+                    + " | blacklisted=" + isBlacklisted(target.getType())
+                    + " | eggMat=" + spawnEggFor(target.getType()));
+        }
+
         if (event.getHand() != EquipmentSlot.HAND) {
             return;
         }
         if (!plugin.getConfig().getBoolean("mob-capture.enabled", false)) {
             return;
         }
-
-        Player player = event.getPlayer();
-        Entity target = event.getRightClicked();
 
         if (!(target instanceof LivingEntity) || target instanceof Player) {
             return;
