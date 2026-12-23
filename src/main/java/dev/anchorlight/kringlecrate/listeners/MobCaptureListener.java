@@ -17,6 +17,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.PlayerLeashEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -43,6 +44,36 @@ public class MobCaptureListener implements Listener {
     public MobCaptureListener(KringleCrate plugin) {
         this.plugin = plugin;
         this.snbtKey = new NamespacedKey(plugin, "mob-snbt");
+    }
+
+    // Leash events can fire before the interact event on some input paths (notably controllers),
+    // consuming the lead before our capture handler sees it. Cancel the leash when a capture
+    // would apply so the interact event still has the lead in hand.
+    @EventHandler
+    public void onLeash(PlayerLeashEntityEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) {
+            return;
+        }
+        if (!plugin.getConfig().getBoolean("mob-capture.enabled", false)) {
+            return;
+        }
+        Entity target = event.getEntity();
+        if (!(target instanceof LivingEntity) || target instanceof Player) {
+            return;
+        }
+        if (player.getInventory().getItemInMainHand().getType() != captureItem()) {
+            return;
+        }
+        if (plugin.getConfig().getBoolean("mob-capture.require-sneak", true) && !player.isSneaking()) {
+            return;
+        }
+        if (isBlacklisted(target.getType())) {
+            return;
+        }
+        if (spawnEggFor(target.getType()) == null) {
+            return;
+        }
+        event.setCancelled(true);
     }
 
     @EventHandler
