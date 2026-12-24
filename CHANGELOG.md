@@ -2,6 +2,31 @@
 
 All notable changes to KringleCrate. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.1.0 - 2026-12-24
+
+Three new player commands and safety fixes for currency handling.
+
+### Added
+
+- **Unsubmit**: `/kc unsubmit` takes back the most recently submitted gift (item returned to inventory, currency refunded). Available between reveal and redemption only.
+- **Gift list**: `/kc gifts` shows the gifts you have submitted to your recipient.
+- **Leave**: `/kc leave` lets a player leave the exchange before assignments are made.
+
+### Changed
+
+- `/kc reveal` is blocked once the redemption period starts, since assignments are no longer relevant.
+- Gifts are matched to their sender by UUID, so a Minecraft name change no longer makes old gifts invisible.
+- Test suite expanded from 105 to 126 tests.
+
+### Removed
+
+- Mob capture feature (sneak + right-click with lead). It did not work for controller players and could not be fixed reliably.
+
+### Fixed
+
+- `/kc unsubmit` now verifies that the economy deposit succeeded before confirming the refund. If the deposit fails, the gift is restored so no currency is lost.
+- Login reminders no longer falsely tell a player who already sent a gift that they still need to.
+
 ## 1.0.0 - 2026-12-17
 
 The biggest KringleCrate release yet: wishlists, currency gifts, a crate of wrapped presents to open on the day, admin tools, and storage that can't lose or double a gift.
