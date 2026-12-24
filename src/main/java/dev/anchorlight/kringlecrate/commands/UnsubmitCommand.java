@@ -73,7 +73,7 @@ public class UnsubmitCommand implements SubCommand {
 
         GiftRecord lastFromSender = null;
         for (int i = records.size() - 1; i >= 0; i--) {
-            if (records.get(i).getSender().equalsIgnoreCase(player.getName())) {
+            if (records.get(i).isFrom(player.getUniqueId(), player.getName())) {
                 lastFromSender = records.get(i);
                 break;
             }
@@ -81,6 +81,13 @@ public class UnsubmitCommand implements SubCommand {
 
         if (lastFromSender == null) {
             messages.send(player, "unsubmit.none");
+            return;
+        }
+
+        EconomyService economy = plugin.getEconomyService();
+        if (lastFromSender.getType() == GiftManager.GiftType.CURRENCY
+                && (economy == null || !economy.isAvailable())) {
+            messages.send(player, "submit.currency-unavailable");
             return;
         }
 
@@ -107,17 +114,18 @@ public class UnsubmitCommand implements SubCommand {
             }
             what = Display.itemWithAmount(item);
         } else {
-            EconomyService economy = plugin.getEconomyService();
-            if (economy != null && economy.isAvailable()) {
-                economy.deposit(player, lastFromSender.getCurrencyAmount());
+            if (!economy.deposit(player, lastFromSender.getCurrencyAmount())) {
+                gifts.giveBack(recipientUUID, lastFromSender);
+                messages.send(player, "unsubmit.error");
+                plugin.getLogger().severe("[UNSUBMIT] Currency refund to " + player.getName()
+                        + " failed; gift restored for retry.");
+                return;
             }
-            what = economy != null && economy.isAvailable()
-                    ? economy.format(lastFromSender.getCurrencyAmount())
-                    : String.valueOf(lastFromSender.getCurrencyAmount());
+            what = economy.format(lastFromSender.getCurrencyAmount());
         }
 
         boolean stillHasGifts = gifts.getGiftRecords(recipientUUID).stream()
-                .anyMatch(r -> r.getSender().equalsIgnoreCase(player.getName()));
+                .anyMatch(r -> r.isFrom(player.getUniqueId(), player.getName()));
         if (!stillHasGifts) {
             gifts.removeGiver(player.getUniqueId());
         }

@@ -127,6 +127,25 @@ class UnsubmitCommandTest extends KringleTestBase {
     }
 
     @Test
+    void unsubmitCurrencyRestoresGiftWhenDepositFails() {
+        FakeEconomy economy = attachEconomy();
+        economy.set(alice, 100);
+        joinAll(Phase.REVEAL, alice, bob);
+        alice.performCommand("kc submit currency 25");
+        drain(alice);
+        assertEquals(75, economy.balance(alice));
+
+        economy.failDeposits = true;
+        alice.performCommand("kc unsubmit");
+
+        String output = drain(alice);
+        assertFalse(output.contains("Your gift was returned"));
+        assertEquals(75, economy.balance(alice));
+        UUID recipient = recipientOf(alice);
+        assertEquals(1, plugin.getGiftManager().getGiftRecords(recipient).size());
+    }
+
+    @Test
     void unsubmitIsBlockedDuringRedemption() {
         joinAll(Phase.REVEAL, alice, bob);
         submitDiamonds();

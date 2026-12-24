@@ -46,7 +46,7 @@ public class GiftsCommand implements SubCommand {
         List<GiftRecord> records = gifts.getGiftRecords(recipientUUID);
 
         List<GiftRecord> mine = records.stream()
-                .filter(r -> r.getSender().equalsIgnoreCase(player.getName()))
+                .filter(r -> r.isFrom(player.getUniqueId(), player.getName()))
                 .toList();
 
         if (mine.isEmpty()) {

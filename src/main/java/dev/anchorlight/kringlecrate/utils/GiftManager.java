@@ -366,11 +366,19 @@ public class GiftManager {
 
         Object senderRaw = giftData.get("sender");
         String sender = senderRaw == null ? "Unknown" : String.valueOf(senderRaw);
+        UUID senderUUID = null;
+        Object senderUuidRaw = giftData.get("sender-uuid");
+        if (senderUuidRaw != null) {
+            try {
+                senderUUID = UUID.fromString(String.valueOf(senderUuidRaw));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
 
         if (type == GiftType.CURRENCY) {
             Object amountObj = giftData.get("amount");
             if (amountObj instanceof Number number && Double.isFinite(number.doubleValue()) && number.doubleValue() > 0) {
-                return GiftRecord.currency(number.doubleValue(), sender);
+                return GiftRecord.currency(number.doubleValue(), sender, senderUUID);
             }
             if (logProblems) {
                 plugin.getLogger().warning("[KringleCrate] Invalid currency data for recipient " + recipientUUID);
@@ -399,7 +407,7 @@ public class GiftManager {
             }
             return null;
         }
-        return GiftRecord.item(gift.clone(), sender);
+        return GiftRecord.item(gift.clone(), sender, senderUUID);
     }
 
     public enum GiftType {
@@ -412,22 +420,32 @@ public class GiftManager {
         private final ItemStack item;
         private final double currencyAmount;
         private final String sender;
+        private final UUID senderUUID;
         /** The stored entry this record was read from, so {@link #take} can remove exactly it. */
         private Object source;
 
-        private GiftRecord(GiftType type, ItemStack item, double currencyAmount, String sender) {
+        private GiftRecord(GiftType type, ItemStack item, double currencyAmount, String sender, UUID senderUUID) {
             this.type = type;
             this.item = item;
             this.currencyAmount = currencyAmount;
             this.sender = sender;
+            this.senderUUID = senderUUID;
         }
 
         public static GiftRecord item(ItemStack item, String sender) {
-            return new GiftRecord(GiftType.ITEM, item, 0, sender);
+            return new GiftRecord(GiftType.ITEM, item, 0, sender, null);
+        }
+
+        public static GiftRecord item(ItemStack item, String sender, UUID senderUUID) {
+            return new GiftRecord(GiftType.ITEM, item, 0, sender, senderUUID);
         }
 
         public static GiftRecord currency(double amount, String sender) {
-            return new GiftRecord(GiftType.CURRENCY, null, amount, sender);
+            return new GiftRecord(GiftType.CURRENCY, null, amount, sender, null);
+        }
+
+        public static GiftRecord currency(double amount, String sender, UUID senderUUID) {
+            return new GiftRecord(GiftType.CURRENCY, null, amount, sender, senderUUID);
         }
 
         public GiftType getType() {
@@ -444,6 +462,18 @@ public class GiftManager {
 
         public String getSender() {
             return sender;
+        }
+
+        public UUID getSenderUUID() {
+            return senderUUID;
+        }
+
+        /** True when this gift was sent by {@code playerId}, checking UUID first, name as fallback. */
+        public boolean isFrom(UUID playerId, String playerName) {
+            if (senderUUID != null) {
+                return senderUUID.equals(playerId);
+            }
+            return sender.equalsIgnoreCase(playerName);
         }
     }
 
