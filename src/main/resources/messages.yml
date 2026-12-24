@@ -134,10 +134,3 @@ reminder:
   reveal-soon: "<aqua>Secret Santa: recipients are revealed on <gold>{0}</gold><aqua>. You can still edit your wishlist with <gold>/kc wishlist</gold><aqua>."
   send-gift: "<green>Secret Santa: you haven't sent a gift yet! Use <gold>/kc reveal</gold><green> to see who you're buying for, then hold the gift and use <gold>/kc submit</gold><green>. Gifts open <gold>{0}</gold><green>."
   gifts-waiting: "<green>Secret Santa: you have <gold>{0}</gold><green> gift(s) waiting! Use <gold>/kc redeem</gold><green> to open them."
-
-# ---- Mob capture ----
-capture:
-  success: "<green>You captured a <gold>{0}</gold><green>! Submit it as a gift with <gold>/kc submit</gold><green>, or right-click to release."
-  blacklisted: "<red>That mob cannot be captured."
-  spawn-success: "<green>You released the captured mob!"
-  spawn-failed: "<red>Could not release the captured mob. The egg has not been consumed."

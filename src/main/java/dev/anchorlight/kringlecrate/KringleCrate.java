@@ -14,7 +14,6 @@ import dev.anchorlight.kringlecrate.commands.UnsubmitCommand;
 import dev.anchorlight.kringlecrate.commands.WishlistCommand;
 import dev.anchorlight.kringlecrate.listeners.CrateMenu;
 import dev.anchorlight.kringlecrate.listeners.LoginReminderListener;
-import dev.anchorlight.kringlecrate.listeners.MobCaptureListener;
 import dev.anchorlight.kringlecrate.utils.*;
 import dev.anchorlight.stonelib.command.CommandRouter;
 import dev.anchorlight.stonelib.command.SubCommand;
@@ -58,7 +57,6 @@ public class KringleCrate extends JavaPlugin {
     private MessageService messages;
     private EventSchedule schedule;
     private CrateMenu crateMenu;
-    private MobCaptureListener mobCaptureListener;
 
     @Override
     public void onEnable() {
@@ -103,9 +101,6 @@ public class KringleCrate extends JavaPlugin {
         crateMenu = new CrateMenu(this);
         getServer().getPluginManager().registerEvents(crateMenu, this);
         getServer().getPluginManager().registerEvents(new LoginReminderListener(this), this);
-
-        mobCaptureListener = new MobCaptureListener(this);
-        getServer().getPluginManager().registerEvents(mobCaptureListener, this);
 
         registerCommands();
     }
@@ -206,9 +201,6 @@ public class KringleCrate extends JavaPlugin {
         return wishlistManager;
     }
 
-    public MobCaptureListener getMobCaptureListener() {
-        return mobCaptureListener;
-    }
 
     /**
      * The economy, re-resolved on demand while none is attached: an economy plugin that registered
