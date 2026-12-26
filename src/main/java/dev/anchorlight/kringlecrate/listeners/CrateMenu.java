@@ -95,7 +95,7 @@ public class CrateMenu implements Listener {
         }
         ItemStack present = new ItemStack(material);
         ItemMeta meta = present.getItemMeta();
-        Component name = revealSenders()
+        Component name = plugin.revealsSenders()
                 ? messages.getNamedUnprefixed("crate.present-from", "sender", gift.getSender())
                 : messages.getNamedUnprefixed("crate.present");
         meta.displayName(name.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
@@ -103,10 +103,6 @@ public class CrateMenu implements Listener {
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)));
         present.setItemMeta(meta);
         return present;
-    }
-
-    private boolean revealSenders() {
-        return plugin.getConfig().getBoolean("reveal-senders", true);
     }
 
     @EventHandler
@@ -198,7 +194,7 @@ public class CrateMenu implements Listener {
         }
 
         clear(crate, slot);
-        if (revealSenders()) {
+        if (plugin.revealsSenders()) {
             messages.send(player, "crate.unwrapped-from", what, gift.getSender());
         } else {
             messages.send(player, "crate.unwrapped", what);
@@ -230,6 +226,9 @@ public class CrateMenu implements Listener {
     private void finishIfEmpty(Player player, Crate crate) {
         if (crate.remaining() > 0) {
             return;
+        }
+        if (plugin.getGiftManager().getGiftRecords(crate.owner).isEmpty()) {
+            plugin.getCrateDrop().remove(crate.owner);
         }
         // More than a crateful: show the rest. Otherwise we are done. Either way, change the open
         // inventory on the next tick, never inside the click event that is still being handled.

@@ -59,6 +59,7 @@ class RedeemCommandTest extends KringleTestBase {
 
     @Test
     void redeemAllListsEachGiftWithItsSender() {
+        plugin.getConfig().set("reveal-senders", true);
         bob.performCommand("kc redeem all");
         String said = drain(bob);
         assertTrue(said.contains("2x diamond from Alice"), said);
@@ -66,8 +67,8 @@ class RedeemCommandTest extends KringleTestBase {
     }
 
     @Test
-    void anonymousModeHidesSenders() {
-        plugin.getConfig().set("reveal-senders", false);
+    void sendersAreHiddenWhenTheSettingIsMissing() {
+        plugin.getConfig().set("reveal-senders", null);
         bob.performCommand("kc redeem all");
         String said = drain(bob);
         assertTrue(said.contains("2x diamond"), said);

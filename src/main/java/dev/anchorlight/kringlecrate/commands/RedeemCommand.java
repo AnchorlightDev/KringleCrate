@@ -80,7 +80,10 @@ public class RedeemCommand implements SubCommand {
         // hands everything over at once.
         boolean takeAll = args.length > 0 && args[0].equalsIgnoreCase("all");
         if (!takeAll && plugin.getConfig().getBoolean("crate-menu", true)) {
-            plugin.getCrateMenu().open(player, giftRecords);
+            // At their base, the crate falls from the sky first; anywhere else it just opens.
+            if (!plugin.getCrateDrop().drop(player)) {
+                plugin.getCrateMenu().open(player, giftRecords);
+            }
             return;
         }
 
@@ -153,7 +156,7 @@ public class RedeemCommand implements SubCommand {
                     + "; dropped " + overflow.size() + " gift stack(s) at their location.");
         }
 
-        boolean revealSenders = plugin.getConfig().getBoolean("reveal-senders", true);
+        boolean revealSenders = plugin.revealsSenders();
         for (GiftManager.GiftRecord gift : giftRecords) {
             String what = gift.getType() == GiftManager.GiftType.ITEM
                     ? Display.itemWithAmount(gift.getItem())
@@ -170,6 +173,7 @@ public class RedeemCommand implements SubCommand {
         }
 
         messages.send(player, "redeem.success");
+        plugin.getCrateDrop().remove(playerUUID);
         plugin.getLogger().info("[REDEEM] Successfully redeemed gifts for player UUID: " + playerUUID);
     }
 

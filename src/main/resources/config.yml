@@ -1,16 +1,21 @@
 # All event dates are ISO-local timestamps (no zone offset); event-timezone interprets them.
-# These defaults target the current Christmas season - adjust the year each time you run the event.
-reveal-date: "2026-12-20T00:00:00"
-redemption-start: "2026-12-25T00:00:00"
-redemption-end: "2027-01-01T23:59:59"
+# Adjust the year each time you run the event. Sign-ups close at reveal-date; leave Santas a couple of
+# weeks between it and redemption-start to find and send a gift.
+reveal-date: "2027-12-10T00:00:00"
+redemption-start: "2027-12-25T00:00:00"
+redemption-end: "2028-01-01T23:59:59"
 event-timezone: "Australia/Sydney"
 
 # Remind participants on login of their next step: add to their wishlist (sign-ups), send a gift
 # (gifting), or open their gifts (redemption).
 login-reminders: true
 
-# Show who each gift is from when it is opened. Set to false to keep Secret Santas anonymous.
-reveal-senders: true
+# Show who each gift is from when it is opened. Off keeps Secret Santas secret. Santas are told which
+# applies when they send a gift.
+reveal-senders: false
+
+# Let a Santa who has not given yet send one late gift during redemption, so nobody is left without.
+late-gifts: true
 
 # /kc redeem opens a crate menu where gifts are unwrapped one click at a time.
 # Set to false to hand everything over at once instead (always available as /kc redeem all).
@@ -20,3 +25,7 @@ crate:
   present-item: RED_SHULKER_BOX
   # Sound and particles when a present is unwrapped.
   effects: true
+  # Drop the crate from the sky when a player with gifts waiting is near their base (set with /kc base here).
+  drop: true
+  # Block the falling crate looks like.
+  drop-block: BARREL

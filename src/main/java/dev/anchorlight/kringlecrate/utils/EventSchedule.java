@@ -151,23 +151,66 @@ public final class EventSchedule {
         return now.isAfter(redemption.end()) ? Stage.ENDED : Stage.REDEMPTION;
     }
 
-    /** The reveal date for messages, or {@link #UNSET} while the schedule is invalid. */
+    /**
+     * The time left as its two largest units, for example "2 days 4 hours". Players see the event's
+     * timezone in dates, and the server cannot know theirs, so a countdown is what everyone can read
+     * the same way.
+     */
+    static String countdown(Duration left) {
+        long days = left.toDays();
+        int hours = left.toHoursPart();
+        int minutes = left.toMinutesPart();
+        if (days > 0) {
+            return unit(days, "day") + (hours > 0 ? " " + unit(hours, "hour") : "");
+        }
+        if (hours > 0) {
+            return unit(hours, "hour") + (minutes > 0 ? " " + unit(minutes, "minute") : "");
+        }
+        return minutes > 0 ? unit(minutes, "minute") : "less than a minute";
+    }
+
+    private static String unit(long count, String name) {
+        return count + " " + name + (count == 1 ? "" : "s");
+    }
+
+    /** " (label 2 days 4 hours)" while {@code moment} is ahead, otherwise nothing. */
+    private static String suffix(String label, Instant moment) {
+        Instant now = Instant.now();
+        return now.isBefore(moment) ? " (" + label + " " + countdown(Duration.between(now, moment)) + ")" : "";
+    }
+
+    /** The reveal date and a countdown to it, or {@link #UNSET} while the schedule is invalid. */
     public String formattedRevealDate() {
         EventWindow reveal = revealWindow();
         if (!valid(reveal, redemptionWindow())) {
             return UNSET;
         }
-        return DISPLAY.format(ZonedDateTime.ofInstant(reveal.start(), reveal.zone()));
+        return DISPLAY.format(ZonedDateTime.ofInstant(reveal.start(), reveal.zone()))
+                + suffix("in", reveal.start());
     }
 
-    /** "start to end" for messages, or {@link #UNSET} while the schedule is invalid. */
+    /** "start to end" and a countdown to whichever is next, or {@link #UNSET} while the schedule is invalid. */
     public String formattedRedemptionPeriod() {
         EventWindow redemption = redemptionWindow();
         if (!valid(revealWindow(), redemption)) {
             return UNSET;
         }
+        String countdown = Instant.now().isBefore(redemption.start())
+                ? suffix("opens in", redemption.start())
+                : suffix("closes in", redemption.end());
         return DISPLAY.format(ZonedDateTime.ofInstant(redemption.start(), redemption.zone()))
                 + " to "
-                + DISPLAY.format(ZonedDateTime.ofInstant(redemption.end(), redemption.zone()));
+                + DISPLAY.format(ZonedDateTime.ofInstant(redemption.end(), redemption.zone()))
+                + countdown;
+    }
+
+    /** The end of redemption and a countdown to it, or {@link #UNSET} while the schedule is invalid. */
+    public String formattedRedemptionEnd() {
+        EventWindow redemption = redemptionWindow();
+        if (!valid(revealWindow(), redemption)) {
+            return UNSET;
+        }
+        return DISPLAY.format(ZonedDateTime.ofInstant(redemption.end(), redemption.zone()))
+                + suffix("in", redemption.end());
     }
 }

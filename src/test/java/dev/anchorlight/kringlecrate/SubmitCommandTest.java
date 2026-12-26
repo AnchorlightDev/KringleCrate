@@ -79,6 +79,7 @@ class SubmitCommandTest extends KringleTestBase {
     @Test
     void submissionIsClosedDuringRedemption() {
         joinAll(Phase.REDEMPTION, alice, bob);
+        plugin.getConfig().set("late-gifts", false);
         holdDiamonds();
         alice.performCommand("kc submit");
         assertTrue(drain(alice).contains("Gift submissions are closed"));

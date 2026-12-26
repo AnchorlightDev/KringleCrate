@@ -72,6 +72,10 @@ public class LoginReminderListener implements Listener {
                 if (waiting > 0) {
                     messages.send(player, "reminder.gifts-waiting", waiting);
                 }
+                if (plugin.getGiftManager().canGiveLate(id)
+                        && plugin.getParticipantManager().getAssignedPlayer(id.toString()) != null) {
+                    messages.send(player, "reminder.late-gift", plugin.getSchedule().formattedRedemptionEnd());
+                }
             }
             default -> {
                 // UNSCHEDULED or ENDED: nothing useful to say.

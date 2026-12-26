@@ -64,6 +64,7 @@ class CrateMenuTest extends KringleTestBase {
 
     @Test
     void crateShowsOneWrappedPresentPerGift() {
+        plugin.getConfig().set("reveal-senders", true);
         CrateMenu.Crate crate = openCrate();
         assertEquals(2, crate.remaining());
         assertEquals(9, crate.getInventory().getSize());
@@ -75,8 +76,7 @@ class CrateMenuTest extends KringleTestBase {
     }
 
     @Test
-    void anonymousModeHidesSendersOnPresentsAndUnwrapping() {
-        plugin.getConfig().set("reveal-senders", false);
+    void sendersAreHiddenByDefaultOnPresentsAndUnwrapping() {
         CrateMenu.Crate crate = openCrate();
         assertEquals("A wrapped gift", nameAt(crate, 0));
         click(0);
@@ -87,6 +87,7 @@ class CrateMenuTest extends KringleTestBase {
 
     @Test
     void clickingAPresentUnwrapsExactlyThatGift() {
+        plugin.getConfig().set("reveal-senders", true);
         CrateMenu.Crate crate = openCrate();
         drain(bob);
 
@@ -173,6 +174,7 @@ class CrateMenuTest extends KringleTestBase {
 
     @Test
     void currencyPresentsPayOutWithTheEconomyFormat() {
+        plugin.getConfig().set("reveal-senders", true);
         FakeEconomy economy = attachEconomy();
         assertTrue(gifts.saveCurrencyGift(bob.getUniqueId().toString(), "Dave", 7.5));
         openCrate();

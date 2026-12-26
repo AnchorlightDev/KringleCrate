@@ -49,6 +49,18 @@ public class GiftManager {
     }
 
     /**
+     * True when the player may still send a late gift: redemption is open, they are taking part and
+     * nothing of theirs has been accepted yet. One late gift closes it again, because it marks them
+     * as having given. Controlled by {@code late-gifts} in config.yml.
+     */
+    public boolean canGiveLate(UUID playerUUID) {
+        return plugin.getConfig().getBoolean("late-gifts", true)
+                && plugin.getSchedule().isInRedemptionPeriod()
+                && plugin.getParticipantManager().getParticipants().contains(playerUUID.toString())
+                && !hasGiven(playerUUID);
+    }
+
+    /**
      * Removes a player from the givers list and saves. Used by unsubmit when the sender's last
      * gift has been taken back, so they appear as "not yet given" in status and get login reminders.
      *

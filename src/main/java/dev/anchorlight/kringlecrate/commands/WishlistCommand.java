@@ -131,12 +131,14 @@ public class WishlistCommand implements SubCommand {
         List<String> wishlist = plugin.getWishlistManager().getWishlist(target);
         if (wishlist.isEmpty()) {
             messages.send(viewer, "reveal.wishlist-empty", targetName);
+            BaseCommand.sendBase(plugin, viewer, target);
             return;
         }
         messages.send(viewer, "reveal.wishlist-header", targetName);
         for (String entry : wishlist) {
             messages.send(viewer, "reveal.wishlist-entry", entry);
         }
+        BaseCommand.sendBase(plugin, viewer, target);
     }
 
     /** The UUID in {@code id}, or null if it is not one (a hand-edited gifts.yml). */

@@ -2,6 +2,32 @@
 
 All notable changes to KringleCrate. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+Changes from player feedback on the 2026 event.
+
+### Upgrade notes
+
+- **Santas are now anonymous by default.** An existing `config.yml` that says `reveal-senders: true` keeps showing names; set it to `false` to hide them.
+- The new default dates only apply to a fresh `config.yml`. Set your own dates for the next event.
+
+### Added
+
+- **Falling crates**: when a player with gifts waiting is online and within 32 blocks of a base set with `/kc base here`, their crate drops from the sky, to be right-clicked open. The base must see the sky. Configure with `crate.drop` and `crate.drop-block`.
+- **Late gifts**: a Santa who has not given can still use `/kc reveal` and send one gift during redemption. They are reminded on login, and an online recipient is told when it arrives. Turn off with `late-gifts: false`.
+- **Base locations**: `/kc base here`, `/kc base set <location>` and `/kc base clear` optionally share a base for in-person deliveries. Only the player's Santa and admins can see it.
+- **Countdowns**: dates also show how long is left, such as "in 2 days 4 hours", so they make sense in every timezone.
+- `/kc submit` tells the Santa whether their recipient will see their name.
+
+### Changed
+
+- The default reveal date is 10 December, giving Santas two weeks to send a gift instead of five days.
+- `reveal-senders` is off by default.
+
+### Fixed
+
+- The README no longer describes the mob capture feature removed in 1.1.0.
+
 ## 1.1.0 - 2026-12-24
 
 Three new player commands and safety fixes for currency handling.

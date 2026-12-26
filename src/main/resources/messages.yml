@@ -7,7 +7,7 @@ prefix: ""
 # ---- Command router ----
 players-only: "<red>Only players can use this command."
 no-permission: "<red>You do not have permission to do that."
-unknown-subcommand: "<red>Unknown sub-command: <gold>{0}</gold>. Usage: /kc <join|leave|reveal|submit|unsubmit|gifts|redeem|wishlist>"
+unknown-subcommand: "<red>Unknown sub-command: <gold>{0}</gold>. Usage: /kc <join|leave|reveal|submit|unsubmit|gifts|redeem|wishlist|base>"
 usage: "<red>Usage: /kc <{0}>"
 save-error: "<red>That could not be saved, so nothing has changed. Please tell an administrator."
 
@@ -16,6 +16,7 @@ join:
   already: "<red>You have already joined the Secret Santa event!"
   reveal-closed: "<red>Sign-ups have closed for this year's Secret Santa: the reveal date has already passed."
   success: "<green>You have successfully joined the Secret Santa event! <aqua>Use /kc wishlist add [item] to share your wishes."
+  base-hint: "<aqua>Happy to have gifts delivered in person? Share your base with <gold>/kc base here</gold><aqua>. This is optional, and only your Santa and admins can see it."
 
 # ---- /kc reveal ----
 reveal:
@@ -30,6 +31,7 @@ reveal:
   wishlist-empty: "<aqua>{0} has not added any wishlist items yet."
   wishlist-header: "<green>Wishlist for <gold>{0}</gold><green>:"
   wishlist-entry: "<gold> - <white>{0}"
+  base: "<green>Base location for <gold>{0}</gold><green>: <white>{1}"
 
 # ---- /kc leave ----
 leave:
@@ -59,6 +61,11 @@ submit:
   currency-insufficient: "<red>You do not have enough funds to send that amount."
   currency-withdraw-error: "<red>An error occurred while withdrawing your funds. Please try again later."
   currency-success: "<green>You have gifted <gold>{0}</gold><green> to your recipient!"
+  # Sent after every gift, depending on reveal-senders in config.yml.
+  name-shown: "<gray>Your recipient will see your name when they open it."
+  name-hidden: "<gray>Your recipient will not be told who it is from."
+  # Sent to the recipient, if online, when a late gift arrives.
+  late-arrival: "<green>Secret Santa: a late gift just arrived for you! Use <gold>/kc redeem</gold><green> to open it."
 
 # ---- /kc unsubmit ----
 unsubmit:
@@ -93,6 +100,10 @@ crate:
   unwrapped: "<green>You unwrapped <gold>{0}</gold><green>!"
   no-space: "<red>Make a free inventory slot before unwrapping that gift."
   gone: "<yellow>That gift has already been opened."
+  falling: "<green>Look up! Your crate is on its way down."
+  landed: "<green>Your crate has landed! Right-click it, or use <gold>/kc redeem</gold><green>, to open it."
+  no-sky: "<yellow>Your base can no longer see the sky, so your crate could not be dropped there. <gold>/kc redeem</gold><yellow> still opens it."
+  not-yours: "<red>That crate belongs to someone else."
 
 # ---- /kc wishlist ----
 wishlist:
@@ -109,6 +120,17 @@ wishlist:
   remove-nomatch: "<yellow>No wishlist entry matched that description."
   remove-success: "<green>Removed from your wishlist: <gold>{0}"
   player-not-found: "<red>No participant named <gold>{0}</gold><red>."
+
+# ---- /kc base ----
+base:
+  not-joined: "<red>You must join the Secret Santa event before sharing a base location. Use /kc join."
+  none: "<aqua>You have not shared a base location. Stand at your base and use /kc base here, or use /kc base set [location]."
+  current: "<green>Your base location: <white>{0}"
+  usage: "<red>Usage: /kc base [here|set [location]|clear]"
+  saved: "<green>Base location saved: <white>{0}</white><green>. Only your Santa and admins can see it."
+  landing: "<aqua>Your crate will land here. Once gifts can be opened, it drops when you are nearby."
+  no-sky: "<red>Your base must be able to see the sky, so your crate can land. Step outside and try again."
+  cleared: "<green>Your base location has been removed."
 
 # ---- /kc reset (admin) ----
 reset:
@@ -134,3 +156,4 @@ reminder:
   reveal-soon: "<aqua>Secret Santa: recipients are revealed on <gold>{0}</gold><aqua>. You can still edit your wishlist with <gold>/kc wishlist</gold><aqua>."
   send-gift: "<green>Secret Santa: you haven't sent a gift yet! Use <gold>/kc reveal</gold><green> to see who you're buying for, then hold the gift and use <gold>/kc submit</gold><green>. Gifts open <gold>{0}</gold><green>."
   gifts-waiting: "<green>Secret Santa: you have <gold>{0}</gold><green> gift(s) waiting! Use <gold>/kc redeem</gold><green> to open them."
+  late-gift: "<yellow>Secret Santa: it's not too late! Your recipient is still waiting for your gift. Use <gold>/kc reveal</gold><yellow>, then <gold>/kc submit</gold><yellow> before <gold>{0}</gold><yellow>."
