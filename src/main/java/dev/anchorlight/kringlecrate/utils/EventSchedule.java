@@ -7,6 +7,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * KringleCrate's three-moment schedule - reveal date, redemption start, redemption end - resolved
@@ -39,7 +45,16 @@ public final class EventSchedule {
      */
     public static final String UNSET = "not scheduled yet";
 
+    /** EventWindow logs every problem it finds; this swallows ones that were already reported. */
+    private static final Logger SILENT = Logger.getAnonymousLogger();
+
+    static {
+        SILENT.setLevel(Level.OFF);
+    }
+
     private final KringleCrate plugin;
+    /** The settings last parsed for each window, so a bad date is logged once and not on every read. */
+    private final Map<String, List<Object>> parsed = new HashMap<>();
 
     public EventSchedule(KringleCrate plugin) {
         this.plugin = plugin;
@@ -48,13 +63,20 @@ public final class EventSchedule {
     // reveal-date paired with redemption-start purely to satisfy EventWindow's start/end API; only
     // this window's start() (the reveal instant) and valid() are used.
     private EventWindow revealWindow() {
-        return EventWindow.parse(raw("reveal-date"), raw("redemption-start"),
-                zoneId(), FALLBACK, plugin.getLogger());
+        return window("reveal-date", "redemption-start");
     }
 
     private EventWindow redemptionWindow() {
-        return EventWindow.parse(raw("redemption-start"), raw("redemption-end"),
-                zoneId(), FALLBACK, plugin.getLogger());
+        return window("redemption-start", "redemption-end");
+    }
+
+    private EventWindow window(String startPath, String endPath) {
+        Object start = raw(startPath);
+        Object end = raw(endPath);
+        // /kc reload makes a new config object, so a problem that is still there is logged again.
+        List<Object> settings = Arrays.asList(plugin.getConfig(), start, end, zoneId());
+        boolean seen = settings.equals(parsed.put(startPath, settings));
+        return EventWindow.parse(start, end, zoneId(), FALLBACK, seen ? SILENT : plugin.getLogger());
     }
 
     private Object raw(String path) {

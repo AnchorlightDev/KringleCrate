@@ -59,6 +59,8 @@ public class CrateDrop implements Listener {
     private final Set<UUID> nearby = new HashSet<>();
     /** Players who have had their crate this visit, so an ignored one does not keep falling. */
     private final Set<UUID> dropped = new HashSet<>();
+    /** Players whose last crate vanished before landing, so /kc redeem opens the menu instead. */
+    private final Set<UUID> blocked = new HashSet<>();
 
     public CrateDrop(KringleCrate plugin) {
         this.plugin = plugin;
@@ -77,17 +79,23 @@ public class CrateDrop implements Listener {
         if (!plugin.getSchedule().isInRedemptionPeriod() || !plugin.getConfig().getBoolean("crate.drop", true)) {
             nearby.clear();
             dropped.clear();
+            blocked.clear();
             return;
         }
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             UUID id = player.getUniqueId();
             if (player.isDead() || !isNear(player, plugin.getBaseManager().getSpot(id)) || !hasCrateToOpen(player)) {
-                nearby.remove(id);
-                dropped.remove(id);
+                endVisit(id);
             } else if (!nearby.add(id) && dropped.add(id) && !crates.containsKey(id)) {
                 drop(player);
             }
         }
+    }
+
+    private void endVisit(UUID id) {
+        nearby.remove(id);
+        dropped.remove(id);
+        blocked.remove(id);
     }
 
     private static boolean isNear(Player player, Location base) {
@@ -99,7 +107,7 @@ public class CrateDrop implements Listener {
         return plugin.getSchedule().isInRedemptionPeriod()
                 && plugin.getConfig().getBoolean("crate-menu", true)
                 && player.hasPermission("kringlecrate.redeem")
-                && !plugin.getGiftManager().getGiftRecords(player.getUniqueId()).isEmpty();
+                && plugin.getGiftManager().hasGifts(player.getUniqueId());
     }
 
     /** Called after a player sets their base: brings their crate there if they have gifts to open. */
@@ -108,6 +116,7 @@ public class CrateDrop implements Listener {
             return;
         }
         remove(player.getUniqueId());
+        blocked.remove(player.getUniqueId());
         drop(player);
     }
 
@@ -115,7 +124,8 @@ public class CrateDrop implements Listener {
      * Drops the player's crate at their base. The caller has checked that they have gifts to open.
      *
      * @return false when the menu should simply open instead: drops are off, they are not at their
-     *         base, it can no longer see the sky, or their crate has already landed
+     *         base, it can no longer see the sky, their crate has already landed, or the last one
+     *         never made it down
      */
     public boolean drop(Player player) {
         MessageService messages = plugin.getMessages();
@@ -130,6 +140,10 @@ public class CrateDrop implements Listener {
                 messages.send(player, "crate.falling");
                 return true;
             }
+            return false;
+        }
+
+        if (blocked.remove(owner)) {
             return false;
         }
 
@@ -190,8 +204,7 @@ public class CrateDrop implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         remove(id);
-        nearby.remove(id);
-        dropped.remove(id);
+        endVisit(id);
     }
 
     @EventHandler
@@ -285,7 +298,16 @@ public class CrateDrop implements Listener {
         public void run() {
             age++;
             if (age > FALL_TICKS + STAY_TICKS || !display.isValid()) {
+                boolean lost = !landed();
                 remove(owner);
+                if (lost) {
+                    // Another plugin refused or removed it, or the chunk unloaded.
+                    blocked.add(owner);
+                    Player player = plugin.getServer().getPlayer(owner);
+                    if (player != null) {
+                        plugin.getMessages().send(player, "crate.lost");
+                    }
+                }
                 return;
             }
             if (!landed()) {

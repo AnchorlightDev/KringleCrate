@@ -103,6 +103,7 @@ crate:
   falling: "<green>Look up! Your crate is on its way down."
   landed: "<green>Your crate has landed! Right-click it, or use <gold>/kc redeem</gold><green>, to open it."
   no-sky: "<yellow>Your base can no longer see the sky, so your crate could not be dropped there. <gold>/kc redeem</gold><yellow> still opens it."
+  lost: "<yellow>Your crate could not land here. Use <gold>/kc redeem</gold><yellow> to open it instead."
   not-yours: "<red>That crate belongs to someone else."
 
 # ---- /kc wishlist ----

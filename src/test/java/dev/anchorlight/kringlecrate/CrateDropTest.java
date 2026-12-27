@@ -15,7 +15,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -211,6 +217,87 @@ class CrateDropTest extends KringleTestBase {
         assertTrue(drain(bob).contains("can no longer see the sky"));
         server.getScheduler().performTicks(CHECKS);
         assertEquals("", drain(bob));
+        assertNoCrate();
+    }
+
+    /** Warnings and errors the plugin logs from now on. */
+    private List<String> problems() {
+        List<String> problems = new ArrayList<>();
+        plugin.getLogger().addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                    problems.add(record.getMessage());
+                }
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        return problems;
+    }
+
+    @Test
+    void aCrateRemovedInTheAirLetsRedeemOpenTheMenu() {
+        bob.performCommand("kc redeem");
+        crate().remove();
+        server.getScheduler().performTicks(2);
+        assertTrue(drain(bob).contains("could not land here"));
+        assertNoCrate();
+
+        bob.performCommand("kc redeem");
+        assertNotNull(CrateMenu.openCrate(bob));
+        assertNoCrate();
+    }
+
+    @Test
+    void aBadDateOrTimezoneIsNotLoggedOnEveryCheck() {
+        List<String> problems = problems();
+        plugin.getConfig().set("event-timezone", "Not/AZone");
+        server.getScheduler().performTicks(CHECKS * 10);
+        assertEquals(2, problems.size(), "once for each of the two date ranges: " + problems);
+
+        problems.clear();
+        plugin.getConfig().set("event-timezone", "UTC");
+        plugin.getConfig().set("redemption-end", "someday");
+        server.getScheduler().performTicks(CHECKS * 10);
+        assertEquals(1, problems.size(), problems.toString());
+    }
+
+    @Test
+    void aDamagedGiftIsNotLoggedOnEveryCheck() {
+        plugin.getGiftStore().set("gifts." + bob.getUniqueId(), List.of(Map.of("type", "ITEM", "item", "damaged")));
+        List<String> problems = problems();
+        server.getScheduler().performTicks(CHECKS * 10);
+        assertEquals(List.of(), problems);
+        assertNoCrate();
+    }
+
+    @Test
+    void aDamagedGiftDoesNotBlockTheOthers() {
+        String path = "gifts." + bob.getUniqueId();
+        List<Object> gifts = new ArrayList<>(plugin.getGiftStore().raw().getList(path));
+        gifts.addFirst(Map.of("type", "ITEM", "item", "damaged"));
+        plugin.getGiftStore().set(path, gifts);
+
+        server.getScheduler().performTicks(CHECKS);
+        crate();
+        assertEquals(1, plugin.getGiftManager().pendingCounts().get(bob.getUniqueId()));
+        bob.performCommand("kc redeem all");
+        assertTrue(bob.getInventory().contains(Material.DIAMOND));
+        assertEquals(1, plugin.getGiftStore().raw().getList(path).size(), "the damaged one is kept for an admin");
+    }
+
+    @Test
+    void resetTakesCratesAway() {
+        redeemAndLand();
+        bob.setOp(true);
+        bob.performCommand("kc reset confirm");
         assertNoCrate();
     }
 

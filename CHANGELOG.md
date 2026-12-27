@@ -2,7 +2,7 @@
 
 All notable changes to KringleCrate. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.2.0 - 2026-12-27
 
 Changes from player feedback on the 2026 event.
 
@@ -26,6 +26,8 @@ Changes from player feedback on the 2026 event.
 
 ### Fixed
 
+- One damaged item in `gifts.yml` no longer stops a player opening their other gifts, or breaks `/kc status`. It is skipped and kept for an admin to recover.
+- An unreadable date or timezone in `config.yml` is logged once per load instead of every time the schedule is checked.
 - The README no longer describes the mob capture feature removed in 1.1.0.
 
 ## 1.1.0 - 2026-12-24

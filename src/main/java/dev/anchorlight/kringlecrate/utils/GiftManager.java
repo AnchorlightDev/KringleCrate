@@ -302,6 +302,16 @@ public class GiftManager {
         return giftRecords;
     }
 
+    /** True when at least one readable gift is waiting. Logs nothing, so it is safe to call often. */
+    public boolean hasGifts(UUID recipientUUID) {
+        for (Object entry : rawEntries(recipientUUID)) {
+            if (parse(recipientUUID, entry, false) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** A copy of the stored entries, exactly as stored, for {@link #restore} to put back. */
     public List<Object> snapshot(UUID recipientUUID) {
         List<?> raw = store().raw().getList(path(recipientUUID));
@@ -403,7 +413,9 @@ public class GiftManager {
         if (serializedItem instanceof String encoded) {
             try {
                 gift = ItemCodec.decode(encoded);
-            } catch (IllegalArgumentException e) {
+            } catch (RuntimeException e) {
+                // Not only IllegalArgumentException: the server throws other types for bytes that are
+                // valid Base64 but not an item. One damaged gift must not block the others.
                 if (logProblems) {
                     plugin.getLogger().warning("[KringleCrate] Could not decode stored gift item for recipient "
                             + recipientUUID + ": " + e.getMessage());
