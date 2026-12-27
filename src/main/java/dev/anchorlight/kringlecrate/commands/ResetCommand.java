@@ -55,6 +55,7 @@ public class ResetCommand implements SubCommand {
 
         YamlStore store = plugin.getGiftStore();
         store.clear();
+        plugin.getCrateDrop().removeAll();
         if (!store.save()) {
             // Memory is empty but gifts.yml still holds the old event: tell the admin rather than
             // claiming success, since a restart would bring the old data straight back.

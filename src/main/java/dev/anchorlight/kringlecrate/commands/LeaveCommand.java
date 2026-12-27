@@ -45,8 +45,10 @@ public class LeaveCommand implements SubCommand {
             return;
         }
 
-        // No clearWishlist() on WishlistManager; remove the key directly.
+        // Remove what they shared with their Santa: wishlist and base location.
         plugin.getGiftStore().set("wishlists." + playerUUID, null);
+        plugin.getGiftStore().set("bases." + playerUUID, null);
+        plugin.getGiftStore().set("base-spots." + playerUUID, null);
         plugin.getGiftStore().save();
 
         messages.send(player, "leave.success");

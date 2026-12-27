@@ -1,5 +1,6 @@
 package dev.anchorlight.kringlecrate;
 
+import dev.anchorlight.kringlecrate.commands.BaseCommand;
 import dev.anchorlight.kringlecrate.commands.GiftsCommand;
 import dev.anchorlight.kringlecrate.commands.JoinCommand;
 import dev.anchorlight.kringlecrate.commands.KcCommand;
@@ -12,6 +13,7 @@ import dev.anchorlight.kringlecrate.commands.StatusCommand;
 import dev.anchorlight.kringlecrate.commands.SubmitCommand;
 import dev.anchorlight.kringlecrate.commands.UnsubmitCommand;
 import dev.anchorlight.kringlecrate.commands.WishlistCommand;
+import dev.anchorlight.kringlecrate.listeners.CrateDrop;
 import dev.anchorlight.kringlecrate.listeners.CrateMenu;
 import dev.anchorlight.kringlecrate.listeners.LoginReminderListener;
 import dev.anchorlight.kringlecrate.utils.*;
@@ -52,11 +54,13 @@ public class KringleCrate extends JavaPlugin {
     private static GiftManager giftManager;
     private ParticipantManager participantManager;
     private WishlistManager wishlistManager;
+    private BaseManager baseManager;
     private EconomyService economyService;
 
     private MessageService messages;
     private EventSchedule schedule;
     private CrateMenu crateMenu;
+    private CrateDrop crateDrop;
 
     @Override
     public void onEnable() {
@@ -79,6 +83,7 @@ public class KringleCrate extends JavaPlugin {
         giftManager = new GiftManager(this);
         participantManager = new ParticipantManager(this);
         wishlistManager = new WishlistManager(this);
+        baseManager = new BaseManager(this);
         economyService = new EconomyService(this);
         schedule = new EventSchedule(this);
 
@@ -100,6 +105,9 @@ public class KringleCrate extends JavaPlugin {
 
         crateMenu = new CrateMenu(this);
         getServer().getPluginManager().registerEvents(crateMenu, this);
+        crateDrop = new CrateDrop(this);
+        getServer().getPluginManager().registerEvents(crateDrop, this);
+        crateDrop.start();
         getServer().getPluginManager().registerEvents(new LoginReminderListener(this), this);
 
         registerCommands();
@@ -107,6 +115,9 @@ public class KringleCrate extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (crateDrop != null) {
+            crateDrop.removeAll();
+        }
         // Every change saves straight away; this only retries one whose save failed.
         if (giftStore != null) {
             giftStore.saveIfDirty();
@@ -160,6 +171,7 @@ public class KringleCrate extends JavaPlugin {
         router.register(new GiftsCommand(this));
         router.register(new ResetCommand(this));
         router.register(new WishlistCommand(this));
+        router.register(new BaseCommand(this));
         router.register(new StatusCommand(this));
         router.register(new ReloadCommand(this));
 
@@ -185,6 +197,10 @@ public class KringleCrate extends JavaPlugin {
         return crateMenu;
     }
 
+    public CrateDrop getCrateDrop() {
+        return crateDrop;
+    }
+
     public YamlStore getGiftStore() {
         return giftStore;
     }
@@ -201,6 +217,14 @@ public class KringleCrate extends JavaPlugin {
         return wishlistManager;
     }
 
+    public BaseManager getBaseManager() {
+        return baseManager;
+    }
+
+    /** True when recipients are shown who each gift is from. Off unless an admin turns it on. */
+    public boolean revealsSenders() {
+        return getConfig().getBoolean("reveal-senders", false);
+    }
 
     /**
      * The economy, re-resolved on demand while none is attached: an economy plugin that registered

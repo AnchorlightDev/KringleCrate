@@ -16,6 +16,7 @@ import java.util.UUID;
  * {@code /kc reveal} shows who the player is buying for, pairing everyone up first if nobody has
  * yet; {@code /kc reveal wishlist} shows that person's wishlist. Open from the reveal date until
  * redemption starts, so the recipient's identity is no longer visible once gifts are being opened.
+ * A Santa who can still send a late gift keeps access, since they need to know who it is for.
  */
 public class RevealCommand implements SubCommand {
 
@@ -57,7 +58,8 @@ public class RevealCommand implements SubCommand {
             return;
         }
 
-        if (!override && plugin.getSchedule().hasRedemptionStarted()) {
+        if (!override && plugin.getSchedule().hasRedemptionStarted()
+                && !plugin.getGiftManager().canGiveLate(player.getUniqueId())) {
             messages.send(player, "reveal.closed");
             return;
         }
@@ -116,7 +118,9 @@ public class RevealCommand implements SubCommand {
             return;
         }
 
-        messages.send(player, "reveal.recipient", Display.playerName(UUID.fromString(recipientUUID)));
+        UUID recipientId = UUID.fromString(recipientUUID);
+        messages.send(player, "reveal.recipient", Display.playerName(recipientId));
+        BaseCommand.sendBase(plugin, player, recipientId);
     }
 
     private void showRecipientWishlist(Player player) {
@@ -143,6 +147,7 @@ public class RevealCommand implements SubCommand {
         String recipientName = Display.playerName(recipientId);
         if (wishlist.isEmpty()) {
             messages.send(player, "reveal.wishlist-empty", recipientName);
+            BaseCommand.sendBase(plugin, player, recipientId);
             return;
         }
 
@@ -150,5 +155,6 @@ public class RevealCommand implements SubCommand {
         for (String entry : wishlist) {
             messages.send(player, "reveal.wishlist-entry", entry);
         }
+        BaseCommand.sendBase(plugin, player, recipientId);
     }
 }

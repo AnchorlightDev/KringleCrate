@@ -76,7 +76,11 @@ class PlayerCommandsTest extends KringleTestBase {
     void revealBlockedOnceRedemptionStarts() {
         PlayerMock alice = server.addPlayer("Alice");
         PlayerMock bob = server.addPlayer("Bob");
-        joinAll(Phase.REDEMPTION, alice, bob);
+        joinAll(Phase.REVEAL, alice, bob);
+        alice.getInventory().setItemInMainHand(new org.bukkit.inventory.ItemStack(org.bukkit.Material.DIAMOND));
+        alice.performCommand("kc submit");
+        drain(alice);
+        phase(Phase.REDEMPTION);
         alice.performCommand("kc reveal");
         assertTrue(drain(alice).contains("no longer available"));
     }

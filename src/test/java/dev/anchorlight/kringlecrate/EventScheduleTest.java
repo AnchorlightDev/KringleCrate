@@ -67,6 +67,21 @@ class EventScheduleTest extends KringleTestBase {
         assertTrue(schedule().formattedRedemptionPeriod().contains("1 January 2031"));
     }
 
+    @Test
+    void datesCountDownToWhateverIsNext() {
+        phase(Phase.SIGNUP);
+        assertTrue(schedule().formattedRevealDate().contains("(in 23 hours"), schedule().formattedRevealDate());
+        assertTrue(schedule().formattedRedemptionPeriod().contains("(opens in 1 day 23 hours)"));
+
+        phase(Phase.REDEMPTION);
+        assertFalse(schedule().formattedRevealDate().contains("("), "the reveal has passed");
+        assertTrue(schedule().formattedRedemptionPeriod().contains("(closes in 23 hours"));
+        assertTrue(schedule().formattedRedemptionEnd().contains("(in 23 hours"));
+
+        phase(Phase.ENDED);
+        assertFalse(schedule().formattedRedemptionPeriod().contains("("));
+    }
+
     /** Regression: an unreadable date was replaced by "now", so players were told the event opened now. */
     @Test
     void unreadableScheduleShowsNotScheduledInsteadOfNow() {

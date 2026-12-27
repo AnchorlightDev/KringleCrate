@@ -10,11 +10,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * {@code /kc submit} sends the stack in the player's main hand to their recipient, and
  * {@code /kc submit currency <amount>} sends money. Open from the reveal date until redemption
- * starts. Either way the gift is saved first, and the item or money is only kept if the save worked.
+ * starts, then for one late gift from anyone who has not given, until redemption ends. Either way the gift is saved first, and the item or money is only kept if the save worked.
  */
 public class SubmitCommand implements SubCommand {
 
@@ -56,9 +57,10 @@ public class SubmitCommand implements SubCommand {
             return;
         }
 
-        // Closed from redemption start onwards, not just during the window: a gift submitted
-        // after redemption-end would sit in gifts.yml with no way to ever redeem it.
-        if (!override && plugin.getSchedule().hasRedemptionStarted()) {
+        // Once redemption starts, only a Santa who has not given may still send a (late) gift. After
+        // redemption-end nobody can: the gift would sit in gifts.yml with no way to redeem it.
+        if (!override && plugin.getSchedule().hasRedemptionStarted()
+                && !plugin.getGiftManager().canGiveLate(player.getUniqueId())) {
             messages.send(player, "submit.redemption-started");
             return;
         }
@@ -97,6 +99,19 @@ public class SubmitCommand implements SubCommand {
         return List.of();
     }
 
+    /** Tells the Santa whether they will be named, and an online recipient that a late gift arrived. */
+    private void afterSubmission(Player player, String assignedPlayer) {
+        MessageService messages = plugin.getMessages();
+        messages.send(player, plugin.revealsSenders() ? "submit.name-shown" : "submit.name-hidden");
+
+        if (plugin.getSchedule().isInRedemptionPeriod()) {
+            Player recipient = plugin.getServer().getPlayer(UUID.fromString(assignedPlayer));
+            if (recipient != null) {
+                messages.send(recipient, "submit.late-arrival");
+            }
+        }
+    }
+
     private void handleItemSubmission(Player player, String assignedPlayer) {
         MessageService messages = plugin.getMessages();
         ItemStack itemInHand = player.getInventory().getItemInMainHand();
@@ -124,6 +139,7 @@ public class SubmitCommand implements SubCommand {
         player.getInventory().setItemInMainHand(null);
 
         messages.send(player, "submit.item-success", itemDisplayName);
+        afterSubmission(player, assignedPlayer);
         plugin.getLogger().info("Gift successfully submitted for recipient UUID: " + assignedPlayer);
     }
 
@@ -189,6 +205,7 @@ public class SubmitCommand implements SubCommand {
         }
 
         messages.send(player, "submit.currency-success", economyService.format(amount));
+        afterSubmission(player, assignedPlayer);
         plugin.getLogger().info("Currency gift submitted for recipient UUID: " + assignedPlayer + " amount: " + amount);
     }
 }

@@ -69,5 +69,6 @@ public class JoinCommand implements SubCommand {
         plugin.getWishlistManager().initializeWishlist(playerUUID);
 
         messages.send(player, "join.success");
+        messages.send(player, "join.base-hint");
     }
 }
